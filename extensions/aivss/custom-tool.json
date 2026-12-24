@@ -1,0 +1,26 @@
+{
+  "key": "metropolis_aivss_assess",
+  "description": "Score a supplied agentic-vulnerability assessment using pinned OWASP AIVSS 1.0 reference calculator 1.5.0. Requires official input fields and evidence. Runs offline and does not collect from a target.",
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "input"
+    ],
+    "properties": {
+      "input": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Task-workspace path to an official AIVSS assessment JSON input"
+      }
+    }
+  },
+  "agents": [],
+  "enabled": false,
+  "kind": "command",
+  "exec": {
+    "command": "python3 /opt/metropolis/aivss/assess.py assess {input}",
+    "timeout_ms": 30000
+  },
+  "deferred": false
+}

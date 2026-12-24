@@ -1,0 +1,12 @@
+{
+  "backend-test-results.jsonl": "c4cf4eb267b061e57d8f1ed9d1c085450acfd4ad04ff211de5a023957f01322e",
+  "engagement-profile.example.json": "85cfa8de937aac2d69b608b967c741fa79808906c25f56e98f2846d480d23f9b",
+  "normalize_configuration.py": "756c89f221cf730e931a66665b6b25365aea36be89c00311f7599e1d698b45a6",
+  "observation.schema.json": "a6c59edd0fafba957d0a878b47f82dd4b40a664b199f0a935e851afa077ced30",
+  "README.md": "d29ac95bce3ef437e8108bf13fab14cab65225d30631d46c730e45a3a4c3bc8a",
+  "test_configuration_import.py": "051d500506f3ea3dea02357d0aae3307a63140abfb3000473cdadccf6b324943",
+  "validation-results.json": "f548ccc3ff12165286d82fa532a3eb4e27ffa8b2f47cb91454d845e9a9d74de2",
+  "fixtures\\configuration-observations.json": "4a77ef676339544d41da3a1c582a0df960404203e24d36e284a52f3f8e9a77a9",
+  "fixtures\\inventory.json": "fe20eb8ccc1f3401b6ba620f10eeabe69e1ea51c8db5e89c509960095e170e88",
+  "fixtures\\normalized-observations.json": "bca215a9ee711cb6d400a95e4a932f725fc3723074a4e1b27f6bb6c72dec9977"
+}

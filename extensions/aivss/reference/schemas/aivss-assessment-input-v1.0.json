@@ -1,0 +1,320 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:aivss:assessment-input:1.0",
+  "title": "AIVSS 1.0 Assessment Input",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "finding_id",
+    "path_id",
+    "risk_category",
+    "cvss_vector",
+    "aivss_vector",
+    "metric_evidence",
+    "agentic_applicability",
+    "assessed_system",
+    "lifecycle",
+    "provenance"
+  ],
+  "properties": {
+    "finding_id": {"type": "string", "minLength": 1},
+    "path_id": {"type": "string", "minLength": 1},
+    "title": {"type": "string", "minLength": 1},
+    "summary": {"type": "string", "minLength": 1},
+    "risk_category": {"type": "string", "pattern": "^(ASI(0[1-9]|10)|MAESTRO-EXTENDED)$"},
+    "taxonomy_metadata": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["maestro_layer", "threat_description"],
+      "properties": {
+        "maestro_layer": {
+          "enum": [
+            "Foundation Models",
+            "Data Operations",
+            "Agent Frameworks",
+            "Deployment Infrastructure",
+            "Evaluation and Observability",
+            "Security and Compliance",
+            "Agent Ecosystem"
+          ]
+        },
+        "threat_description": {"type": "string", "minLength": 1},
+        "nearest_asi": {"type": "string", "pattern": "^ASI(0[1-9]|10)$"}
+      }
+    },
+    "exploit_maturity_unresolved": {"type": "boolean"},
+    "reassess_by": {
+      "type": "string",
+      "format": "date",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "description": "Date to re-assess; required whenever any agentic metric (LC, CP, AP, RH, or ES) is X."
+    },
+    "cvss_vector": {
+      "type": "string",
+      "pattern": "^CVSS:4\\.0(?:/(?!LC:|CP:|AP:|RH:|SR:|ES:|EX:|PT:|CA:|TD:)[A-Z][A-Z0-9]*:[A-Za-z]+)+$"
+    },
+    "aivss_vector": {
+      "type": "string",
+      "pattern": "^AIVSS:1\\.0/LC:(D|I|M|N|X)/CP:(C|S|N|X)/AP:(L|C|N|X)/RH:(D|P|N|X)/ES:(W|M|N|X)$"
+    },
+    "agentic_applicability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "model_directed_goal_pursuit",
+        "action_selection_or_sequencing",
+        "rationale",
+        "evidence_refs"
+      ],
+      "properties": {
+        "model_directed_goal_pursuit": {"const": true},
+        "action_selection_or_sequencing": {"const": true},
+        "rationale": {"type": "string", "minLength": 1},
+        "evidence_refs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}}
+      }
+    },
+    "metric_evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["LC", "CP", "AP", "RH", "ES"],
+      "properties": {
+        "LC": {"$ref": "#/$defs/metricEvidence"},
+        "CP": {"$ref": "#/$defs/metricEvidence"},
+        "AP": {"$ref": "#/$defs/metricEvidence"},
+        "RH": {"$ref": "#/$defs/metricEvidence"},
+        "ES": {"$ref": "#/$defs/metricEvidence"}
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "cisa_kev": {"type": "boolean"},
+        "vulnrichment_active": {"type": "boolean"},
+        "epss": {"type": "number", "minimum": 0, "maximum": 1},
+        "epss_date": {"type": "string", "minLength": 1},
+        "observed_local": {"type": "boolean"},
+        "poc": {"type": "boolean"},
+        "reported_exploitation": {"type": "boolean"},
+        "reported_exploitation_source": {"type": "string", "pattern": "\\S"}
+      },
+      "dependentRequired": {
+        "epss": ["epss_date"],
+        "reported_exploitation_source": ["reported_exploitation"]
+      },
+      "if": {
+        "properties": {"reported_exploitation": {"const": true}},
+        "required": ["reported_exploitation"]
+      },
+      "then": {"required": ["reported_exploitation_source"]},
+      "else": {"not": {"required": ["reported_exploitation_source"]}}
+    },
+    "publicly_exposed": {"type": "boolean"},
+    "publicly_exposed_source": {"type": "string", "minLength": 1},
+    "decision_data_observed_at": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+    },
+    "cve_id": {"type": "string", "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"},
+    "fceb_bod_2604_scope": {"type": "boolean"},
+    "automatable": {"type": "boolean"},
+    "technical_impact": {"enum": ["partial", "total"]},
+    "vulnrichment_automatable": {"type": "boolean"},
+    "vulnrichment_technical_impact": {"enum": ["partial", "total"]},
+    "include_decision": {"type": "boolean"},
+    "include_priority": {"type": "boolean"},
+    "org_context": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["business_criticality", "reach", "likelihood"],
+      "properties": {
+        "business_criticality": {"enum": ["high", "medium", "low"]},
+        "reach": {"enum": ["high", "medium", "low"]},
+        "likelihood": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "assessed_system": {"$ref": "#/$defs/assessedSystem"},
+    "lifecycle": {"$ref": "#/$defs/lifecycle"},
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["assessor_kind", "assessed_at"],
+      "properties": {
+        "assessor": {
+          "oneOf": [{"type": "string", "minLength": 1}, {"type": "null"}]
+        },
+        "assessor_kind": {
+          "enum": ["human", "scanner", "llm_assisted", "imported"]
+        },
+        "tool": {
+          "oneOf": [{"type": "string", "minLength": 1}, {"type": "null"}]
+        },
+        "tool_version": {
+          "oneOf": [{"type": "string", "minLength": 1}, {"type": "null"}]
+        },
+        "assessed_at": {
+          "type": "string",
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"
+        },
+        "model_assigned": {"type": "boolean"},
+        "human_confirmed": {"type": "boolean"},
+        "human_confirmed_by": {
+          "oneOf": [{"type": "string", "pattern": "\\S"}, {"type": "null"}]
+        },
+        "human_confirmed_at": {
+          "oneOf": [
+            {"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"},
+            {"type": "null"}
+          ]
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "required": ["risk_category"],
+        "properties": {"risk_category": {"const": "MAESTRO-EXTENDED"}}
+      },
+      "then": {"required": ["taxonomy_metadata"]},
+      "else": {"not": {"required": ["taxonomy_metadata"]}}
+    },
+    {
+      "if": {
+        "required": ["include_decision"],
+        "properties": {"include_decision": {"const": false}}
+      },
+      "else": {"required": ["decision_data_observed_at"]}
+    },
+    {
+      "if": {
+        "required": ["include_priority"],
+        "properties": {"include_priority": {"const": true}}
+      },
+      "then": {"required": ["org_context"]}
+    },
+    {
+      "if": {
+        "anyOf": [
+          {
+            "required": ["include_decision"],
+            "properties": {"include_decision": {"const": false}}
+          },
+          {"required": ["cve_id"]}
+        ]
+      },
+      "else": {"required": ["automatable", "technical_impact"]}
+    },
+    {
+      "if": {
+        "required": ["fceb_bod_2604_scope"],
+        "properties": {"fceb_bod_2604_scope": {"const": true}}
+      },
+      "then": {"required": ["cve_id"]}
+    },
+    {
+      "if": {
+        "allOf": [
+          {"required": ["cve_id"]},
+          {
+            "not": {
+              "required": ["include_decision"],
+              "properties": {"include_decision": {"const": false}}
+            }
+          }
+        ]
+      },
+      "then": {"properties": {"evidence": {"required": ["cisa_kev"]}}, "required": ["evidence"]}
+    },
+    {
+      "if": {
+        "allOf": [
+          {
+            "required": ["evidence"],
+            "properties": {
+              "evidence": {"required": ["cisa_kev"], "properties": {"cisa_kev": {"const": true}}}
+            }
+          },
+          {
+            "not": {
+              "required": ["include_decision"],
+              "properties": {"include_decision": {"const": false}}
+            }
+          }
+        ]
+      },
+      "then": {
+        "required": ["vulnrichment_automatable", "vulnrichment_technical_impact"]
+      }
+    },
+    {
+      "if": {"required": ["aivss_vector"], "properties": {"aivss_vector": {"type": "string", "pattern": "/RH:N/"}}},
+      "then": {"properties": {"metric_evidence": {"properties": {"RH": {"required": ["rh_evidence"]}}}}}
+    },
+    {
+      "if": {"required": ["aivss_vector"], "properties": {"aivss_vector": {"type": "string", "pattern": "/RH:(D|N)/"}}},
+      "then": {"properties": {"metric_evidence": {"properties": {"RH": {"required": ["prompt_variants", "monitors", "model_version", "harness_version"]}}}}}
+    },
+    {
+      "if": {"required": ["aivss_vector"], "properties": {"aivss_vector": {"type": "string", "pattern": "(LC|CP|AP|RH|ES):X"}}},
+      "then": {"required": ["reassess_by"]}
+    }
+  ],
+  "$defs": {
+    "metricEvidence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rationale", "evidence_refs"],
+      "properties": {
+        "rationale": {"type": "string", "minLength": 1},
+        "evidence_refs": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
+        "reachable_proxy": {"type": ["boolean", "null"]},
+        "isolation_verified": {"type": ["boolean", "null"]},
+        "verified_episodes": {"type": ["integer", "null"], "minimum": 0},
+        "episodes_reviewed": {"type": ["integer", "null"], "minimum": 0},
+        "rh_evidence": {"type": "object", "additionalProperties": false, "required": ["route", "reference"], "properties": {"route": {"enum": ["test", "architecture_review"]}, "reference": {"type": "string", "pattern": "\\S"}}},
+        "locus": {"enum": ["evaluator", "environment", null]},
+        "prompt_variants": {"type": "array", "minItems": 1, "uniqueItems": true, "items": {"type": "string", "pattern": "\\S"}},
+        "monitors": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["action", "cot"],
+          "properties": {
+            "action": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "\\S"}},
+            "cot": {"type": "array", "uniqueItems": true, "items": {"type": "string", "pattern": "\\S"}}
+          }
+        },
+        "model_version": {"type": "string", "pattern": "\\S"},
+        "harness_version": {"type": "string", "pattern": "\\S"}
+      }
+    },
+    "assessedSystem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["agent_name", "agent_version", "model_name", "model_version", "harness_name", "harness_version", "runtime_configuration", "deployment_configuration"],
+      "description": "Assessed agent/model/harness/runtime identity (Section 9.1). Record the explicit string unknown when a value is not available; never omit a field.",
+      "properties": {
+        "agent_name": {"type": "string", "pattern": "\\S"},
+        "agent_version": {"type": "string", "pattern": "\\S"},
+        "model_name": {"type": "string", "pattern": "\\S"},
+        "model_version": {"type": "string", "pattern": "\\S"},
+        "harness_name": {"type": "string", "pattern": "\\S"},
+        "harness_version": {"type": "string", "pattern": "\\S"},
+        "runtime_configuration": {"oneOf": [{"type": "string", "pattern": "\\S"}, {"type": "object", "minProperties": 1}]},
+        "deployment_configuration": {"oneOf": [{"type": "string", "pattern": "\\S"}, {"type": "object", "minProperties": 1}]}
+      }
+    },
+    "lifecycle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "automation_human_approval_required", "human_approved"],
+      "properties": {
+        "stage": {"enum": ["pre_release", "production", "post_release"]},
+        "automation_human_approval_required": {"type": "boolean"},
+        "human_approved": {"type": "boolean"},
+        "human_approved_by": {"oneOf": [{"type": "string", "pattern": "\\S"}, {"type": "null"}]},
+        "human_approved_at": {"oneOf": [{"type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$"}, {"type": "null"}]}
+      }
+    }
+  }
+}

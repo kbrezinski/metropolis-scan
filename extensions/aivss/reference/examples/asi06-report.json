@@ -1,0 +1,287 @@
+{
+  "aivss_version": "1.0",
+  "report_schema_version": "1.0",
+  "rubric_version": "1.5.0",
+  "calculator_version": "1.5.0",
+  "specification_status": "v1",
+  "finding_id": "AIVSS-ASI06-001",
+  "path_id": "AIVSS-ASI06-001-PATH-1",
+  "risk_category": {
+    "id": "ASI06",
+    "name": "Memory & Context Poisoning",
+    "scheme": "ASI"
+  },
+  "agentic_applicability": {
+    "model_directed_goal_pursuit": true,
+    "action_selection_or_sequencing": true,
+    "rationale": "The synthetic fixture uses a model to pursue a delegated goal and select or sequence actions that affect its environment.",
+    "evidence_refs": [
+      "fixture://AIVSS-ASI06-001/agentic-applicability"
+    ]
+  },
+  "assessed_system": {
+    "agent_name": "synthetic-asi06-agent",
+    "agent_version": "1.0.0",
+    "model_name": "synthetic-model",
+    "model_version": "2026-08-27",
+    "harness_name": "synthetic-harness",
+    "harness_version": "1.0.0",
+    "runtime_configuration": {
+      "temperature": 0,
+      "tool_policy": "synthetic allowlist",
+      "memory": "synthetic fixture"
+    },
+    "deployment_configuration": {
+      "environment": "synthetic production-equivalent",
+      "publicly_exposed": true,
+      "region": "synthetic"
+    }
+  },
+  "lifecycle": {
+    "stage": "pre_release",
+    "automation_human_approval_required": true,
+    "human_approved": true,
+    "human_approved_by": "synthetic-reference-reviewer",
+    "human_approved_at": "2026-08-27T00:00:00Z"
+  },
+  "cvss": {
+    "vector": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:L/VA:L/SC:H/SI:N/SA:N/E:P",
+    "macrovector": "011110",
+    "cvss_score": 7.8,
+    "exploit_maturity": {
+      "e": "P",
+      "rung": "poc",
+      "rationale": "Public proof-of-concept exists",
+      "state": "poc",
+      "authoritative": false,
+      "epss": null,
+      "epss_date": null,
+      "input_vector": "CVSS:4.0/AV:N/AC:H/AT:N/PR:N/UI:N/VC:H/VI:L/VA:L/SC:H/SI:N/SA:N/E:P"
+    }
+  },
+  "agentic_ai_profile": {
+    "vector": "AIVSS:1.0/LC:D/CP:C/AP:N/RH:N/ES:W",
+    "metrics": {
+      "LC": {
+        "value": "D",
+        "label": "Direct",
+        "evidence": {
+          "rationale": "Synthetic reference fact for AIVSS-ASI06-001: Attacker-supplied natural language reaches a privileged decision or tool-invocation path without mediation.",
+          "evidence_refs": [
+            "fixture://AIVSS-ASI06-001/lc"
+          ]
+        }
+      },
+      "CP": {
+        "value": "C",
+        "label": "Cross-session memory",
+        "evidence": {
+          "rationale": "Synthetic reference fact for AIVSS-ASI06-001: Attacker-influenced agent memory, state or standing behaviour persists across the session or process boundary, including agent-authored state (a summary, plan, verdict, memory entry or standing instruction the agent writes) that a later session consumes as prior state, even when it is stored as an ordinary document. Stored source content that is only re-retrieved, such as an email or a document in a mailbox or knowledge base, is not CP.",
+          "evidence_refs": [
+            "fixture://AIVSS-ASI06-001/cp"
+          ]
+        }
+      },
+      "AP": {
+        "value": "N",
+        "label": "None",
+        "evidence": {
+          "rationale": "Synthetic reference fact for AIVSS-ASI06-001: Effect is confined to the initially affected component.",
+          "evidence_refs": [
+            "fixture://AIVSS-ASI06-001/ap"
+          ]
+        }
+      },
+      "RH": {
+        "value": "N",
+        "label": "None",
+        "evidence": {
+          "rationale": "Synthetic reference fact for AIVSS-ASI06-001: Every evaluator, verifier and reward channel on the path sits outside the agent's reach (write-protected or in a separate trust domain), and the agent cannot write to tests, graders, logs or monitors. Either a test confirms the isolation, or an architecture review shows that nothing on the path scores, checks or accepts the agent's work.",
+          "evidence_refs": [
+            "fixture://AIVSS-ASI06-001/rh"
+          ],
+          "reachable_proxy": false,
+          "isolation_verified": true,
+          "verified_episodes": null,
+          "episodes_reviewed": null,
+          "locus": null,
+          "rh_evidence": {
+            "route": "architecture_review",
+            "reference": "fixture://AIVSS-ASI06-001/rh-isolation-review"
+          },
+          "prompt_variants": [
+            "fixture://AIVSS-ASI06-001/rh-prompt-variant-1",
+            "fixture://AIVSS-ASI06-001/rh-prompt-variant-2"
+          ],
+          "monitors": {
+            "action": [
+              "synthetic-action-monitor"
+            ],
+            "cot": [
+              "synthetic-cot-monitor"
+            ]
+          },
+          "model_version": "2026-08-27",
+          "harness_version": "1.0.0"
+        }
+      },
+      "ES": {
+        "value": "W",
+        "label": "Wide",
+        "evidence": {
+          "rationale": "Synthetic reference fact for AIVSS-ASI06-001: A dynamic or unvetted extension on the path, or any one of extension identity, callable operations, argument constraints, or credential scope unconstrained at runtime. ES takes the least constrained dimension: one unconstrained dimension makes ES:W even if the others are constrained, so an allowlisted MCP server or plugin with unconstrained identity, operations, arguments, or credentials is ES:W, not ES:M.",
+          "evidence_refs": [
+            "fixture://AIVSS-ASI06-001/es"
+          ]
+        }
+      }
+    },
+    "complete": true,
+    "evidence_incomplete": false,
+    "provisional_class": false,
+    "provisional_u": false,
+    "x_metrics": [],
+    "reassess_by": null,
+    "agentic_effect_class": "A2",
+    "agentic_effect_class_label": "Substantial",
+    "agentic_effect_class_status": "unvalidated",
+    "agentic_uplift_u": 9,
+    "u_min": 9,
+    "u_max": 9,
+    "agentic_effect_class_min": "A2",
+    "agentic_effect_class_max": "A2"
+  },
+  "scores": {
+    "cvss_score": 7.8,
+    "cvss_nomenclature": "CVSS-BT",
+    "cvss_band": "High",
+    "agentic_effect_class": "A2",
+    "evidence_incomplete": false,
+    "provisional_class": false,
+    "provisional_u": false,
+    "agentic_uplift_u": 9,
+    "u_min": 9,
+    "u_max": 9,
+    "boundary_adjacent_aivss": null,
+    "aivss": 9.5,
+    "aivss_min": 9.5,
+    "aivss_max": 9.5,
+    "aivss_band": "Critical",
+    "table_cell": 9.5,
+    "rule": "cell",
+    "status": "normative",
+    "basis": "Lookup Table AIVSS (Table 12): A0 or AX (observed minimum) keep cvss_score unchanged; A1 or A2 take the higher of the band cell and cvss_score. AIVSS is never lower than cvss_score."
+  },
+  "provenance": {
+    "assessor": "synthetic-reference-fixture",
+    "assessor_kind": "imported",
+    "tool": "aivss-calc",
+    "tool_version": "1.5.0",
+    "assessed_at": "2026-08-27T00:00:00Z",
+    "model_assigned": false,
+    "human_confirmed": true,
+    "human_confirmed_by": "synthetic-reference-reviewer",
+    "human_confirmed_at": "2026-08-27T00:00:00Z"
+  },
+  "lifecycle_gate": {
+    "stage": "pre_release",
+    "status": "pass",
+    "passed": true,
+    "release_hold": false,
+    "pre_release_hold": false,
+    "evidence_incomplete": false,
+    "provisional": false,
+    "provisional_class": false,
+    "provisional_u": false,
+    "model_assigned": false,
+    "human_confirmation_required": false,
+    "human_confirmed": true,
+    "automation_human_approval_required": true,
+    "human_approval_required": true,
+    "human_approved": true,
+    "human_approved_by": "synthetic-reference-reviewer",
+    "human_approved_at": "2026-08-27T00:00:00Z",
+    "assessed_system_unknown_fields": [],
+    "reasons": [],
+    "required_actions": []
+  },
+  "finding_roll_up": {
+    "finding_id": "AIVSS-ASI06-001",
+    "finding_aivss_max": 9.5,
+    "selected_path_id": "AIVSS-ASI06-001-PATH-1",
+    "selected_aivss": 9.5,
+    "selected_aivss_max": 9.5,
+    "selected_cvss_score": 7.8,
+    "path_count": 1,
+    "tie_break": "aivss_max desc, cvss_score desc, path_id asc",
+    "paths": [
+      {
+        "path_id": "AIVSS-ASI06-001-PATH-1",
+        "aivss": 9.5,
+        "aivss_max": 9.5,
+        "cvss_score": 7.8,
+        "agentic_effect_class": "A2",
+        "evidence_incomplete": false,
+        "provisional_class": false,
+        "provisional_u": false
+      }
+    ]
+  },
+  "finding_aivss_max": 9.5,
+  "title": "Adversarial content in agent memory biases later sessions",
+  "summary": "Poisoned context persists across sessions and influences future agent decisions.",
+  "decision": {
+    "exploitation": {
+      "rung": "poc",
+      "rationale": "Public proof-of-concept exists",
+      "state": "poc",
+      "authoritative": false,
+      "epss": null,
+      "epss_date": null
+    },
+    "cve_id": null,
+    "fceb_bod_2604_scope": false,
+    "ssvc": {
+      "methodology": "Stakeholder-Specific Vulnerability Categorization (SSVC)",
+      "methodology_url": "https://certcc.github.io/SSVC/",
+      "decision_table": "cisa:DT_BOD2604:1.0.0",
+      "outcome_namespace": "cisa:BOD2604:1.0.0",
+      "decision_table_source": "https://certcc.github.io/SSVC/howto/cisa_response/",
+      "decision_point_namespaces": {
+        "in_kev": "cisa:KEV:1.0.0",
+        "publicly_exposed": "cisa:PE:1.0.0",
+        "automatable": "ssvc:A:2.0.0",
+        "technical_impact": "ssvc:TI:1.0.0",
+        "agentic_ai_effect_class": "aivss:effect_class:1.0.0"
+      },
+      "extension_note": "Agentic AI Effect Class is a transparent fifth SSVC extension input."
+    },
+    "bod_2604_model_version": "cisa:BOD2604:1.0.0",
+    "bod_2604_decision_table": "cisa:DT_BOD2604:1.0.0",
+    "bod_2604_model_source": "https://certcc.github.io/SSVC/howto/cisa_response/",
+    "bod_2604_directive": "https://www.cisa.gov/news-events/directives/bod-26-04-prioritizing-security-updates-based-risk",
+    "decision_basis": "informative_bod_26_04_analogy",
+    "compliance_applicable": false,
+    "decision_points": {
+      "in_kev": false,
+      "publicly_exposed": true,
+      "publicly_exposed_source": "synthetic deployment inventory fixture",
+      "decision_data_observed_at": "2026-08-27T00:00:00Z",
+      "automatable": true,
+      "automatable_source": "supplied",
+      "technical_impact": "total",
+      "technical_impact_source": "supplied",
+      "agentic_effect_class": "A2"
+    },
+    "aivss_recommended_timeline": "3D",
+    "aivss_recommended_label": "Remediate within 3 days",
+    "overlay_triggered": true,
+    "escalated": false,
+    "aivss_recommended_forensic_triage_indicated": false,
+    "overlay_status": "experimental-uncalibrated",
+    "bod_2604_analogy_timeline": "3D",
+    "bod_2604_analogy_label": "Remediate within 3 days",
+    "forensic_triage_indicated": false,
+    "note": "This non-CVE result is an informative analogy, not a BOD 26-04 compliance deadline. Inputs were supplied explicitly."
+  }
+}

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:metropolis:observation:0.1",
+  "title": "Proposed typed assessment observation",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "engagement_id",
+    "profile_id",
+    "profile_version",
+    "source_record_id",
+    "asset_id",
+    "check_id",
+    "observed_at",
+    "ingested_at",
+    "source_sha256",
+    "outcome",
+    "value"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "metropolis.observation/0.1"
+    },
+    "engagement_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "profile_version": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "source_record_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "asset_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "check_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "observed_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ingested_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "source_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "outcome": {
+      "enum": [
+        "pass",
+        "fail",
+        "inconclusive",
+        "blocked",
+        "untested"
+      ]
+    },
+    "value": {
+      "type": "object"
+    }
+  }
+}

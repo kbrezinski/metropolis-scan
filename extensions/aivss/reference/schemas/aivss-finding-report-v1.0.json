@@ -1,0 +1,266 @@
+{
+    "$defs": {
+        "aggregateLifecycleGate": {
+            "additionalProperties": false,
+            "description": "A finding passes only when every path passes; a provisional path never passes.",
+            "properties": {
+                "automation_human_approval_required": {
+                    "type": "boolean"
+                },
+                "evidence_incomplete": {
+                    "type": "boolean"
+                },
+                "held_path_ids": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "human_approval_required": {
+                    "type": "boolean"
+                },
+                "human_approved": {
+                    "type": "boolean"
+                },
+                "human_confirmation_required": {
+                    "type": "boolean"
+                },
+                "human_confirmed": {
+                    "type": "boolean"
+                },
+                "model_assigned": {
+                    "type": "boolean"
+                },
+                "passed": {
+                    "type": "boolean"
+                },
+                "path_count": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "pre_release_hold": {
+                    "type": "boolean"
+                },
+                "provisional": {
+                    "type": "boolean"
+                },
+                "reasons": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "release_hold": {
+                    "type": "boolean"
+                },
+                "required_actions": {
+                    "items": {
+                        "type": "string"
+                    },
+                    "type": "array"
+                },
+                "stage": {
+                    "enum": [
+                        "pre_release",
+                        "production",
+                        "post_release",
+                        "mixed"
+                    ]
+                },
+                "status": {
+                    "enum": [
+                        "pass",
+                        "hold"
+                    ]
+                }
+            },
+            "required": [
+                "stage",
+                "status",
+                "passed",
+                "release_hold",
+                "pre_release_hold",
+                "provisional",
+                "evidence_incomplete",
+                "model_assigned",
+                "human_confirmation_required",
+                "human_confirmed",
+                "automation_human_approval_required",
+                "human_approval_required",
+                "human_approved",
+                "path_count",
+                "held_path_ids",
+                "reasons",
+                "required_actions"
+            ],
+            "type": "object"
+        },
+        "findingRollUp": {
+            "additionalProperties": false,
+            "description": "finding_aivss_max is the largest path aivss_max; ties break by higher cvss_score, then smallest path_id.",
+            "properties": {
+                "finding_aivss_max": {
+                    "$ref": "#/$defs/score"
+                },
+                "finding_id": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "path_count": {
+                    "minimum": 1,
+                    "type": "integer"
+                },
+                "paths": {
+                    "items": {
+                        "additionalProperties": false,
+                        "properties": {
+                            "agentic_effect_class": {
+                                "enum": [
+                                    "A0",
+                                    "A1",
+                                    "A2",
+                                    "AX"
+                                ]
+                            },
+                            "aivss": {
+                                "$ref": "#/$defs/score"
+                            },
+                            "aivss_max": {
+                                "$ref": "#/$defs/score"
+                            },
+                            "cvss_score": {
+                                "$ref": "#/$defs/score"
+                            },
+                            "evidence_incomplete": {
+                                "type": "boolean"
+                            },
+                            "path_id": {
+                                "minLength": 1,
+                                "type": "string"
+                            },
+                            "provisional_class": {
+                                "type": "boolean"
+                            },
+                            "provisional_u": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "path_id",
+                            "aivss",
+                            "aivss_max",
+                            "cvss_score",
+                            "agentic_effect_class",
+                            "evidence_incomplete",
+                            "provisional_class",
+                            "provisional_u"
+                        ],
+                        "type": "object"
+                    },
+                    "minItems": 1,
+                    "type": "array"
+                },
+                "selected_aivss": {
+                    "$ref": "#/$defs/score"
+                },
+                "selected_aivss_max": {
+                    "$ref": "#/$defs/score"
+                },
+                "selected_cvss_score": {
+                    "$ref": "#/$defs/score"
+                },
+                "selected_path_id": {
+                    "minLength": 1,
+                    "type": "string"
+                },
+                "tie_break": {
+                    "const": "aivss_max desc, cvss_score desc, path_id asc"
+                }
+            },
+            "required": [
+                "finding_id",
+                "finding_aivss_max",
+                "selected_path_id",
+                "selected_aivss",
+                "selected_aivss_max",
+                "selected_cvss_score",
+                "path_count",
+                "tie_break",
+                "paths"
+            ],
+            "type": "object"
+        },
+        "score": {
+            "maximum": 10,
+            "minimum": 0,
+            "type": "number"
+        }
+    },
+    "$id": "urn:aivss:finding-report:1.0",
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "additionalProperties": false,
+    "properties": {
+        "aivss_version": {
+            "const": "1.0"
+        },
+        "calculator_version": {
+            "const": "1.5.0"
+        },
+        "finding_aivss_max": {
+            "maximum": 10,
+            "minimum": 0,
+            "type": "number"
+        },
+        "finding_id": {
+            "minLength": 1,
+            "type": "string"
+        },
+        "finding_roll_up": {
+            "$ref": "#/$defs/findingRollUp"
+        },
+        "lifecycle_gate": {
+            "$ref": "#/$defs/aggregateLifecycleGate"
+        },
+        "path_count": {
+            "minimum": 1,
+            "type": "integer"
+        },
+        "paths": {
+            "description": "Full per-path reports; each validates against aivss-report-v1.0.json and carries this finding_roll_up.",
+            "items": {
+                "type": "object"
+            },
+            "minItems": 1,
+            "type": "array"
+        },
+        "report_schema_version": {
+            "const": "1.0"
+        },
+        "rubric_version": {
+            "const": "1.5.0"
+        },
+        "selected_path_id": {
+            "minLength": 1,
+            "type": "string"
+        },
+        "specification_status": {
+            "const": "v1"
+        }
+    },
+    "required": [
+        "aivss_version",
+        "report_schema_version",
+        "rubric_version",
+        "calculator_version",
+        "specification_status",
+        "finding_id",
+        "finding_aivss_max",
+        "selected_path_id",
+        "path_count",
+        "finding_roll_up",
+        "lifecycle_gate",
+        "paths"
+    ],
+    "title": "AIVSS 1.0 Finding Report (multi-path roll-up)",
+    "type": "object"
+}

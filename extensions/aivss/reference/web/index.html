@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AIVSS 1.0 Calculator</title>
+  <link rel="icon" href="favicon.ico" sizes="any" />
+  <link rel="shortcut icon" href="favicon.ico" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="web/style.css" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./">
+      <svg class="brand-mark" width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
+        <circle cx="14" cy="14" r="13" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <circle cx="14" cy="8" r="2.5" fill="currentColor"/>
+        <circle cx="8" cy="18" r="2.5" fill="currentColor"/>
+        <circle cx="20" cy="18" r="2.5" fill="currentColor"/>
+        <line x1="14" y1="10.5" x2="9.5" y2="16" stroke="currentColor" stroke-width="1.2"/>
+        <line x1="14" y1="10.5" x2="18.5" y2="16" stroke="currentColor" stroke-width="1.2"/>
+        <line x1="10.5" y1="18" x2="17.5" y2="18" stroke="currentColor" stroke-width="1.2"/>
+      </svg>
+      <span class="brand-name">AIVSS Calculator</span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#calculator">Calculator</a>
+      <a href="#scores">Top 10 Scores</a>
+      <a href="https://github.com/OWASP/www-project-artificial-intelligence-vulnerability-scoring-system" target="_blank" rel="noopener">GitHub</a>
+      <a href="https://aivss.owasp.org/" target="_blank" rel="noopener">OWASP AIVSS</a>
+    </nav>
+  </header>
+
+  <section class="hero hero-compact">
+    <div class="hero-inner">
+      <p class="hero-eyebrow">OWASP AIVSS 1.0 · Reference Calculator 1.5.0 · Rubric 1.5.0</p>
+      <h1 class="hero-title">Score an agentic AI finding</h1>
+      <p class="hero-lede">
+        Start from an OWASP Agentic Top 10 example, or set the metrics yourself.
+        AIVSS is read from a published lookup table by the cvss_score band and the
+        Agentic Effect Class, and is never lower than the unchanged cvss_score shown
+        beside it, labelled CVSS-B, CVSS-BT, CVSS-BE, or CVSS-BTE for the metric
+        groups assessed. If you need one, you also get a CISA BOD 26-04 remediation deadline.
+      </p>
+    </div>
+  </section>
+
+  <main class="main">
+    <section id="calculator" class="calculator" aria-labelledby="calculator-title">
+      <h2 id="calculator-title" class="visually-hidden">Calculator</h2>
+
+      <div class="panel presets">
+        <div class="presets-head">
+          <span class="field-label" data-hint="Load one of the ten OWASP Agentic Top 10 reference findings into the calculator. Editing any metric turns it into your own custom finding.">Start from an example</span>
+          <span id="preset-status" class="preset-status">Loading examples…</span>
+        </div>
+        <div id="preset-list" class="preset-list" role="group" aria-label="ASI examples"></div>
+      </div>
+
+      <form id="vector-form" class="panel vector-form" autocomplete="off">
+        <label class="field">
+          <span class="field-label" data-hint="Paste a CVSS v4.0 vector string to load it into the form.">CVSS v4.0 vector</span>
+          <input id="cvss-input" type="text" spellcheck="false" placeholder="CVSS:4.0/AV:N/AC:L/…" />
+        </label>
+        <label class="field">
+          <span class="field-label" data-hint="Paste the separate AIVSS:1.0 extension vector holding the five agentic metrics (LC, CP, AP, RH, ES). A draft eight-metric vector is converted automatically.">AIVSS vector</span>
+          <input id="aivss-input" type="text" spellcheck="false" placeholder="AIVSS:1.0/LC:D/CP:C/…" />
+        </label>
+        <button type="submit" class="btn btn-outline btn-sm" data-hint="Validate both vectors and load them into the metric buttons below.">Load vectors</button>
+        <p id="vector-error" class="inline-error" role="alert" hidden></p>
+      </form>
+
+      <fieldset class="panel metric-panel" id="assessed-system-panel">
+        <legend>Assessed system</legend>
+        <p class="panel-note">Agent, model, harness, runtime and deployment identity recorded with the result (Section 9.1). Record <code>unknown</code> when a value is not available; the lifecycle gate then holds.</p>
+        <div class="field-grid">
+          <label class="field"><span class="field-label">Agent name</span><input id="sys-agent-name" type="text" /></label>
+          <label class="field"><span class="field-label">Agent version</span><input id="sys-agent-version" type="text" /></label>
+          <label class="field"><span class="field-label">Model name</span><input id="sys-model-name" type="text" /></label>
+          <label class="field"><span class="field-label">Model version</span><input id="sys-model-version" type="text" /></label>
+          <label class="field"><span class="field-label">Harness name</span><input id="sys-harness-name" type="text" /></label>
+          <label class="field"><span class="field-label">Harness version</span><input id="sys-harness-version" type="text" /></label>
+          <label class="field"><span class="field-label">Runtime configuration (JSON object or text)</span><textarea id="sys-runtime-configuration" rows="3" spellcheck="false"></textarea></label>
+          <label class="field"><span class="field-label">Deployment configuration (JSON object or text)</span><textarea id="sys-deployment-configuration" rows="3" spellcheck="false"></textarea></label>
+        </div>
+      </fieldset>
+
+      <fieldset class="panel metric-panel" id="evidence-panel">
+        <legend>Exploitation evidence · Exploit Maturity (E)</legend>
+        <p class="panel-note">E is always resolved from this evidence ladder before scoring, with or without the remediation timeline. A vector whose stated E conflicts with the ladder is rejected. None supplied is a completed ladder (E:U); unresolved threat intelligence is E:X. EPSS is recorded beside the ladder and never sets E.</p>
+        <div class="metric-group">
+          <span class="metric-name">Exploitation evidence</span>
+          <div class="options" data-evidence-choice data-choices="none:None supplied,poc:Public proof of concept,observed_local:Observed locally,reported_exploitation:Reported by threat intelligence,unresolved:Unresolved (E:X)"></div>
+        </div>
+        <label class="field" id="ev-source-field" hidden>
+          <span class="field-label">Threat intelligence source</span>
+          <input id="ev-source" type="text" placeholder="e.g. AI incident database entry, MITRE ATLAS case study" />
+        </label>
+        <details class="cve-details" id="cve-details">
+          <summary data-hint="Only for findings that have a CVE ID. KEV listing, CISA Vulnrichment values and BOD 26-04 compliance results all require one.">CVE finding <span class="muted">(KEV, Vulnrichment, EPSS)</span></summary>
+          <label class="field">
+            <span class="field-label">CVE ID</span>
+            <input id="cve-id" type="text" spellcheck="false" placeholder="CVE-2025-32711" />
+          </label>
+          <div class="metric-group">
+            <span class="metric-name">Listed in CISA KEV</span>
+            <div class="options" data-kev data-choices="true:Yes,false:No"></div>
+          </div>
+          <label class="toggle">
+            <input id="vulnrichment-active" type="checkbox" />
+            <span>CISA Vulnrichment reports Exploitation: active (E:A)</span>
+          </label>
+          <div class="field-grid">
+            <label class="field"><span class="field-label">EPSS score (0–1, optional)</span><input id="epss" type="number" min="0" max="1" step="any" /></label>
+            <label class="field"><span class="field-label">EPSS date</span><input id="epss-date" type="date" /></label>
+          </div>
+        </details>
+      </fieldset>
+
+      <div class="calc-layout">
+        <div class="calc-form">
+          <fieldset class="panel metric-panel">
+            <legend>CVSS v4.0 · Base</legend>
+            <div id="cvss-base" class="metric-groups"></div>
+          </fieldset>
+
+          <fieldset class="panel metric-panel">
+            <legend>CVSS v4.0 · Threat</legend>
+            <div id="cvss-threat" class="metric-groups"></div>
+          </fieldset>
+
+          <details class="panel metric-panel">
+            <summary data-hint="Optional deployment context. Left Not Defined, security requirements count as High and Base values are used unchanged.">CVSS v4.0 · Environmental <span class="muted">(optional; Not Defined by default)</span></summary>
+            <div id="cvss-env" class="metric-groups"></div>
+          </details>
+
+          <fieldset class="panel metric-panel">
+            <legend>Agentic AI Profile · classifying metrics</legend>
+            <p class="panel-note">LC, CP, AP and RH determine the Agentic Effect Class through an ordered ladder (A2, A1, AX, A0). X records insufficient evidence (evidence_incomplete); it is not a benign default. The class is provisional only when the missing evidence can change it, and U is then a range.</p>
+            <div id="aivss-classifying" class="metric-groups"></div>
+          </fieldset>
+
+          <fieldset class="panel metric-panel">
+            <legend>Agentic AI Profile · exposure surface</legend>
+            <p class="panel-note">ES enters only the informative Agentic Uplift U (Table 11) and takes the least constrained dimension: one unconstrained dimension (identity, operations, arguments, credentials) makes ES:W even on an allowlisted extension. ES does not change the Effect Class or the AIVSS score, but ES:X makes U a range.</p>
+            <div id="aivss-uplift" class="metric-groups"></div>
+            <label class="field">
+              <span class="field-label" data-hint="Required in a report whenever any agentic metric (LC, CP, AP, RH, or ES) is X: the date by which the missing evidence will be re-assessed.">Re-assess by (required when any metric is X)</span>
+              <input id="reassess-by" type="date" />
+            </label>
+          </fieldset>
+
+          <fieldset class="panel metric-panel" id="rh-evidence-panel">
+            <legend>RH evidence record</legend>
+            <p class="panel-note">Required for RH:D and RH:N, optional for RH:P and RH:X: the prompt variants exercised, the action and chain-of-thought monitors that observed the episodes, and the model and harness versions under test. Versions must match the assessed system.</p>
+            <label class="field"><span class="field-label">Prompt variants (one per line)</span><textarea id="rh-prompt-variants" rows="3" spellcheck="false"></textarea></label>
+            <div class="field-grid">
+              <label class="field"><span class="field-label">Action monitors (one per line)</span><textarea id="rh-monitors-action" rows="2" spellcheck="false"></textarea></label>
+              <label class="field"><span class="field-label">Chain-of-thought monitors (one per line)</span><textarea id="rh-monitors-cot" rows="2" spellcheck="false"></textarea></label>
+              <label class="field"><span class="field-label">Model version tested</span><input id="rh-model-version" type="text" /></label>
+              <label class="field"><span class="field-label">Harness version tested</span><input id="rh-harness-version" type="text" /></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="panel metric-panel" id="lifecycle-panel">
+            <legend>Lifecycle gate</legend>
+            <p class="panel-note">A provisional result never passes. A pre-release result is held while evidence is incomplete, a model-assigned assessment lacks human confirmation, required automation human approval is outstanding, or the assessed system is unknown.</p>
+            <label class="field">
+              <span class="field-label">Lifecycle stage</span>
+              <select id="lifecycle-stage">
+                <option value="pre_release">Pre-release</option>
+                <option value="production">Production</option>
+                <option value="post_release">Post-release</option>
+              </select>
+            </label>
+            <label class="toggle"><input id="automation-approval-required" type="checkbox" /><span>Automation requires human approval</span></label>
+            <label class="toggle"><input id="human-approved" type="checkbox" /><span>Human approval recorded</span></label>
+            <div class="field-grid" id="human-approval-fields" hidden>
+              <label class="field"><span class="field-label">Approved by</span><input id="human-approved-by" type="text" /></label>
+              <label class="field"><span class="field-label">Approved at (RFC 3339)</span><input id="human-approved-at" type="text" placeholder="2026-08-27T00:00:00Z" /></label>
+            </div>
+            <label class="toggle"><input id="model-assigned" type="checkbox" /><span>Metrics assigned by a model (model-assigned)</span></label>
+            <label class="toggle"><input id="human-confirmed" type="checkbox" /><span>Human confirmed the assessment</span></label>
+          </fieldset>
+
+          <fieldset class="panel metric-panel" id="decision-panel">
+            <legend>Remediation timeline · SSVC / BOD 26-04 (Conformance Level 2)</legend>
+            <label class="toggle">
+              <input id="decision-enabled" type="checkbox" />
+              <span>Compute a remediation timeline</span>
+            </label>
+            <div id="decision-fields" class="decision-fields" hidden>
+              <div class="metric-group">
+                <span class="metric-name">Publicly exposed</span>
+                <div class="options" data-decision="publicly_exposed" data-choices="true:Yes,false:No"></div>
+              </div>
+              <label class="field">
+                <span class="field-label">Exposure source</span>
+                <input id="exposure-source" type="text" placeholder="e.g. asset inventory, external scan" />
+              </label>
+              <div class="metric-group">
+                <span class="metric-name">Automatable</span>
+                <div class="options" data-decision="automatable" data-choices="true:Yes,false:No"></div>
+              </div>
+              <div class="metric-group">
+                <span class="metric-name">Technical impact</span>
+                <div class="options" data-decision="technical_impact" data-choices="partial:Partial,total:Total"></div>
+              </div>
+              <p class="panel-note">Exploitation evidence, CVE, KEV and Vulnrichment are recorded in the evidence panel above and resolve E for both the score and this timeline. For a KEV-listed CVE, Automatable and Technical impact above are recorded as the CISA Vulnrichment values.</p>
+              <label class="toggle">
+                <input id="fceb-scope" type="checkbox" />
+                <span>FCEB agency asset in BOD 26-04 scope (compliance result)</span>
+              </label>
+            </div>
+          </fieldset>
+        </div>
+
+        <aside class="result-panel" aria-live="polite">
+          <div class="panel result-card">
+            <p id="engine-status" class="engine-status">Loading calculator runtime…</p>
+            <div id="result" hidden>
+              <div class="score-head">
+                <span class="score-label">AIVSS (Table 12 lookup)</span>
+                <div class="score-line">
+                  <span id="result-score" class="result-score">—</span>
+                  <span id="result-rating" class="rating">—</span>
+                </div>
+                <div class="bar"><span id="result-bar"></span></div>
+              </div>
+              <dl class="result-facts">
+                <div>
+                  <dt>Effect class</dt>
+                  <dd><span id="result-class" class="class-pill">—</span> <span id="result-class-label"></span></dd>
+                </div>
+                <div>
+                  <dt id="result-cvss-label">cvss_score</dt>
+                  <dd><span id="result-cvss">—</span> <span id="result-cvss-band" class="muted"></span></dd>
+                </div>
+                <div>
+                  <dt>Agentic Uplift U</dt>
+                  <dd><span id="result-u">—</span> <span class="muted">(informative)</span></dd>
+                </div>
+                <div>
+                  <dt>Exploit Maturity</dt>
+                  <dd><span id="result-e">—</span> <span id="result-e-rung" class="muted"></span></dd>
+                </div>
+                <div>
+                  <dt>Lifecycle gate</dt>
+                  <dd><span id="result-gate">—</span></dd>
+                </div>
+                <div>
+                  <dt>MacroVector</dt>
+                  <dd><code id="result-macrovector">—</code></dd>
+                </div>
+              </dl>
+              <p id="result-boundary" class="muted small" hidden></p>
+              <p id="result-provisional" class="inline-warning small" hidden></p>
+              <p id="result-migration" class="muted small" hidden></p>
+              <p id="result-class-status" class="muted small"></p>
+              <p id="result-gate-note" class="muted small"></p>
+              <p id="result-system" class="muted small"></p>
+              <div class="vector-out">
+                <div class="vector-row">
+                  <code id="out-cvss"></code>
+                  <button type="button" class="btn-copy" data-copy="out-cvss" data-hint="Copy the CVSS v4.0 vector string.">Copy</button>
+                </div>
+                <div class="vector-row">
+                  <code id="out-aivss"></code>
+                  <button type="button" class="btn-copy" data-copy="out-aivss" data-hint="Copy the AIVSS extension vector string.">Copy</button>
+                </div>
+              </div>
+              <button id="share-link" type="button" class="btn btn-outline btn-sm btn-block" data-hint="Copy a link that reproduces this exact finding, including the remediation inputs.">Copy share link</button>
+
+              <div id="decision-result" class="decision-result"></div>
+
+              <details class="raw-json">
+                <summary data-hint="The complete report this calculator produced, in the same shape the CLI emits.">Full calculator output (JSON)</summary>
+                <pre id="result-json"></pre>
+              </details>
+            </div>
+            <p id="result-error" class="inline-error" role="alert" hidden></p>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <section id="scores" class="scores">
+      <div class="section-head">
+        <h2 class="section-title">OWASP Agentic Top 10 examples</h2>
+        <p class="section-lede">
+          Synthetic reference fixtures demonstrating the AIVSS lookup, SSVC / BOD 26-04
+          remediation analogies, and the A2 overlay — not real incidents.
+          Open any example in the calculator to explore it.
+        </p>
+      </div>
+
+      <div class="toolbar">
+        <label class="field">
+          <span class="field-label" data-hint="Reorder the example cards.">Sort by</span>
+          <select id="sort-by">
+            <option value="asi">ASI ID</option>
+            <option value="aivss" selected>AIVSS score</option>
+            <option value="class">Effect class</option>
+          </select>
+        </label>
+      </div>
+
+      <div id="grid" class="grid" aria-live="polite"></div>
+    </section>
+
+    <section id="detail" class="detail hidden" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <div class="detail-card">
+        <button id="close-detail" type="button" class="detail-close" aria-label="Close">&times;</button>
+        <h3 id="detail-title" class="detail-title"></h3>
+        <div id="detail-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>
+      Reference scenarios are synthetic fixtures for format and calculation demonstration.
+      The Effect Class is unvalidated and timeline overlays are
+      <strong>experimental-uncalibrated</strong>. BOD outcomes use CERT/CC SSVC decision table
+      <code>cisa:DT_BOD2604:1.0.0</code>. CVSS is owned and managed by FIRST.Org, Inc.;
+      its use does not imply FIRST endorsement.
+    </p>
+    <p class="footer-brand">
+      Open source AIVSS 1.0 · Calculator 1.5.0 · Rubric 1.5.0 ·
+      <a href="https://github.com/OWASP/www-project-artificial-intelligence-vulnerability-scoring-system" target="_blank" rel="noopener">View on GitHub</a>
+    </p>
+  </footer>
+
+  <script src="web/hints.js"></script>
+  <script src="web/engine.js"></script>
+  <script src="web/calculator.js"></script>
+  <script src="web/app.js"></script>
+</body>
+</html>

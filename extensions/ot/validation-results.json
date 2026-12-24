@@ -1,0 +1,22 @@
+{
+  "upstream_revision": "1a42d611f2415dbcf42896abe0bd2aab6a1568f2",
+  "offline_adapter_tests_passed": 9,
+  "upstream_backend_test_pass_events": 132,
+  "upstream_backend_skipped_tests": [
+    "TestContextTelemetryFlagOffAndOnPostgres",
+    "TestSideUsageRecordedOnceOnConsumerCancellation",
+    "TestStreamSpanHasNoContentByDefault",
+    "TestStreamUsageEchoLedgerRow"
+  ],
+  "upstream_backend_packages": [
+    "github.com/Autumn-27/artex/llmpolicy",
+    "github.com/Autumn-27/artex/llmrec"
+  ],
+  "cli_validation": "6 records, required-field checks passed",
+  "full_json_schema_validation": "not run; validator unavailable",
+  "artEX_runtime_integration": "pending Docker/PostgreSQL",
+  "evidence_windows_package": "known directory Sync failure from earlier run; unresolved",
+  "asset_export_cli": "250 synthetic IP assets successfully emitted",
+  "integrated_go_packages": "db, agent and server compiled and selected asset-insertion/context tests passed",
+  "context_postgres_regression": "skipped: no PostgreSQL configured"
+}

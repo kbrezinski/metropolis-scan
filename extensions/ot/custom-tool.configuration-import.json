@@ -1,0 +1,38 @@
+{
+  "key": "metropolis_configuration_import",
+  "description": "Validate a supplied offline IT/OT configuration export and emit source-linked observations. Performs no network collection. Source-matched output requires analyst review.",
+  "schema": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "input",
+      "inventory",
+      "profile"
+    ],
+    "properties": {
+      "input": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Task-workspace path to input"
+      },
+      "inventory": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Task-workspace path to inventory"
+      },
+      "profile": {
+        "type": "string",
+        "minLength": 1,
+        "description": "Task-workspace path to profile"
+      }
+    }
+  },
+  "agents": [],
+  "enabled": false,
+  "kind": "command",
+  "exec": {
+    "command": "python3 /opt/metropolis/normalize_configuration.py --input {input} --inventory {inventory} --profile {profile}",
+    "timeout_ms": 30000
+  },
+  "deferred": false
+}

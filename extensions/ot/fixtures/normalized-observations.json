@@ -1,0 +1,101 @@
+{
+  "observations": [
+    {
+      "schema_version": "metropolis.observation/0.1",
+      "engagement_id": "fixture-engagement",
+      "profile_id": "fixture-profile",
+      "profile_version": 1,
+      "source_sha256": "4a77ef676339544d41da3a1c582a0df960404203e24d36e284a52f3f8e9a77a9",
+      "ingested_at": "2026-12-22T23:00:28.236712+00:00",
+      "source_record_id": "win-001",
+      "asset_id": "asset-001",
+      "check_id": "windows.logging.forwarding",
+      "observed_at": "2026-12-22T10:00:00Z",
+      "outcome": "fail",
+      "value": {
+        "forwarding_enabled": false
+      }
+    },
+    {
+      "schema_version": "metropolis.observation/0.1",
+      "engagement_id": "fixture-engagement",
+      "profile_id": "fixture-profile",
+      "profile_version": 1,
+      "source_sha256": "4a77ef676339544d41da3a1c582a0df960404203e24d36e284a52f3f8e9a77a9",
+      "ingested_at": "2026-12-22T23:00:28.236712+00:00",
+      "source_record_id": "ad-001",
+      "asset_id": "asset-151",
+      "check_id": "identity.privileged.membership_review",
+      "observed_at": "2026-12-22T10:00:00Z",
+      "outcome": "inconclusive",
+      "value": {
+        "membership_export_available": false
+      }
+    },
+    {
+      "schema_version": "metropolis.observation/0.1",
+      "engagement_id": "fixture-engagement",
+      "profile_id": "fixture-profile",
+      "profile_version": 1,
+      "source_sha256": "4a77ef676339544d41da3a1c582a0df960404203e24d36e284a52f3f8e9a77a9",
+      "ingested_at": "2026-12-22T23:00:28.236712+00:00",
+      "source_record_id": "linux-001",
+      "asset_id": "asset-176",
+      "check_id": "linux.logging.forwarding",
+      "observed_at": "2026-12-22T10:00:00Z",
+      "outcome": "pass",
+      "value": {
+        "forwarding_enabled": true
+      }
+    },
+    {
+      "schema_version": "metropolis.observation/0.1",
+      "engagement_id": "fixture-engagement",
+      "profile_id": "fixture-profile",
+      "profile_version": 1,
+      "source_sha256": "4a77ef676339544d41da3a1c582a0df960404203e24d36e284a52f3f8e9a77a9",
+      "ingested_at": "2026-12-22T23:00:28.236712+00:00",
+      "source_record_id": "fw-001",
+      "asset_id": "asset-196",
+      "check_id": "network.segmentation.configuration_review",
+      "observed_at": "2026-12-22T10:00:00Z",
+      "outcome": "inconclusive",
+      "value": {
+        "rules_export_available": true,
+        "zone_owner_confirmation": false
+      }
+    },
+    {
+      "schema_version": "metropolis.observation/0.1",
+      "engagement_id": "fixture-engagement",
+      "profile_id": "fixture-profile",
+      "profile_version": 1,
+      "source_sha256": "4a77ef676339544d41da3a1c582a0df960404203e24d36e284a52f3f8e9a77a9",
+      "ingested_at": "2026-12-22T23:00:28.236712+00:00",
+      "source_record_id": "ot-001",
+      "asset_id": "asset-216",
+      "check_id": "ot.lifecycle.support_status",
+      "observed_at": "2026-12-22T10:00:00Z",
+      "outcome": "inconclusive",
+      "value": {
+        "support_status": "unknown"
+      }
+    },
+    {
+      "schema_version": "metropolis.observation/0.1",
+      "engagement_id": "fixture-engagement",
+      "profile_id": "fixture-profile",
+      "profile_version": 1,
+      "source_sha256": "4a77ef676339544d41da3a1c582a0df960404203e24d36e284a52f3f8e9a77a9",
+      "ingested_at": "2026-12-22T23:00:28.236712+00:00",
+      "source_record_id": "scada-001",
+      "asset_id": "asset-236",
+      "check_id": "ot.backup.restore_test_evidence",
+      "observed_at": "2026-12-22T10:00:00Z",
+      "outcome": "untested",
+      "value": {
+        "restore_test_record_available": false
+      }
+    }
+  ]
+}
