@@ -11,10 +11,11 @@ def ip_json(*args):
 
 # Second stage runs with the worker UID and NET_RAW only. Collect XML before
 # the container exits, because Docker unmounts /tmp tmpfs at container stop.
+# On timeout (124) the XML is partial but keeps every completed host group.
 if os.environ.get("ARTEX_NMAP_STAGE") == "execute":
-    result = subprocess.run(["timeout", "--signal=KILL", os.environ["ARTEX_NMAP_TIMEOUT"], "/usr/bin/nmap", *sys.argv[1:]])
+    result = subprocess.run(["timeout", "--kill-after=5s", os.environ["ARTEX_NMAP_TIMEOUT"], "/usr/bin/nmap", *sys.argv[1:]])
     xml_path = os.environ.get("ARTEX_NMAP_XML_PATH", "")
-    if xml_path and xml_path != "-" and result.returncode == 0:
+    if xml_path and xml_path != "-" and result.returncode in (0, 124):
         record = {"status": "missing"}
         try:
             limit = int(os.environ["ARTEX_NMAP_MAX_OUTPUT"])

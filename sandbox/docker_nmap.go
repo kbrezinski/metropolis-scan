@@ -19,9 +19,14 @@ import (
 
 const componentNmap = "nmap"
 
+// Exit status of timeout(1) in the image entrypoint; any XML is then partial.
+const nmapTimeoutExit = 124
+
 // Nmap runs the distribution's stock binary in its own network namespace. The
-// image installs an L2 egress allowlist before dropping NET_ADMIN. No task files,
-// keys, Docker socket or general-purpose worker processes enter this container.
+// image installs an L2 egress allowlist before dropping NET_ADMIN. When the
+// request names a workdir, only that task's workspace is mounted, read-write at
+// /workspace. No keys, Docker socket or general-purpose worker processes enter
+// this container.
 func (b *DockerBackend) Nmap(ctx context.Context, taskID string, req NmapRequest) (out NmapResponse, err error) {
 	if req.TimeoutSeconds == 0 {
 		req.TimeoutSeconds = DefaultTimeoutMS / 1000
@@ -66,7 +71,7 @@ func (b *DockerBackend) Nmap(ctx context.Context, taskID string, req NmapRequest
 	if len(policy)+len("ARTEX_NMAP_POLICY=") > MaxDenyEnvBytes {
 		return out, fmt.Errorf("%w: scope policy exceeds host environment size", ErrBadRequest)
 	}
-	hostConfig := map[string]any{"NetworkMode": network.ID, "ReadonlyRootfs": true, "CapDrop": []string{"ALL"}, "CapAdd": []string{"NET_ADMIN", "NET_RAW", "SETUID", "SETGID"}, "SecurityOpt": []string{"no-new-privileges:true"}, "Memory": b.workerMemoryBytes(), "PidsLimit": 512, "Tmpfs": map[string]string{"/tmp": "rw,noexec,nosuid,size=512m"}, "ExtraHosts": plan.ExtraHosts}
+	hostConfig := map[string]any{"NetworkMode": network.ID, "ReadonlyRootfs": true, "CapDrop": []string{"ALL"}, "CapAdd": []string{"NET_ADMIN", "NET_RAW", "SETUID", "SETGID", "SETPCAP"}, "SecurityOpt": []string{"no-new-privileges:true"}, "Memory": b.workerMemoryBytes(), "PidsLimit": 512, "Tmpfs": map[string]string{"/tmp": "rw,noexec,nosuid,size=512m"}, "ExtraHosts": plan.ExtraHosts}
 	workdir := "/tmp"
 	if req.Workdir != "" {
 		workdir = path.Clean(req.Workdir)
@@ -186,7 +191,7 @@ func (b *DockerBackend) Nmap(ctx context.Context, taskID string, req NmapRequest
 	}
 	if plan.XMLPath == "-" {
 		out.XML = out.Stdout
-	} else if plan.XMLPath != "" && out.ExitCode == 0 {
+	} else if plan.XMLPath != "" && (out.ExitCode == 0 || out.ExitCode == nmapTimeoutExit) {
 		const marker = "\n__ARTEX_NMAP_XML__:"
 		if index := strings.LastIndex(out.Stdout, marker); index >= 0 {
 			var record struct {

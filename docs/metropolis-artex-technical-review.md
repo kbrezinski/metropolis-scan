@@ -1,82 +1,143 @@
-# Metropolis Scan — ARTEX reuse and integration design
+# Metropolis Scan — progress and technical plan
 
-## Recommendation
+Updated: 2026-12-25. ARTEX is the core, based on upstream revision `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. This document replaces the initial source-review plan.
 
-Use ARTEX as the candidate core for the internal consulting tool. Reuse its existing application, planner/worker workflow, model profiles, activity history, scheduler, asset records, findings and retest lifecycle. Extend demonstrated gaps and integrate established domain tools. Final deployment acceptance depends on isolated runtime validation.
+| Document | Responsibility |
+| --- | --- |
+| [Public README](../README.md) | Currently implemented additions/changes and applicable limits. |
+| [Test README](../work/test-results/README.md) | Test outcomes, restrictions, roadblocks and timestamped evidence. |
+| This plan | Completed development, current work, priorities and deferred work. |
 
-## Review basis
+## Direction and current phase
 
-Inspected the existing clean checkout at C:/Programming/metropolis-scan/_References/ARTEX. Local HEAD and remote HEAD both resolved to 1a42d611f2415dbcf42896abe0bd2aab6a1568f2. No repository code was changed. Git reported permissions warnings when reading the user's global ignore file. The status output showed no tracked changes.
+| Item | Agreed direction / status |
+| --- | --- |
+| Product | Internal consulting tool for full IT/OT blue-team assessment; ARTEX remains the core. |
+| Deployment | Local installation with selectable local/cloud AI; current end-to-end validation uses DeepSeek. |
+| Operation | Autonomous within approved assessment scope/settings; scheduled and continuous evaluation are goals. Recommend changes and verify fixes; remediation execution is outside the agreed scope. |
+| Current phase | **Initial authorized LAN assessment completed using existing ARTEX tools and DeepSeek.** Next: obtain identified OT targets or OT evidence before claiming OT coverage. Results and execution/reporting roadblocks are in the test README. That assessment needs no new features. OT-specific additions are planned under [goals and to-do order](#goals-and-to-do-order). |
+| Foundation | ARTEX has no OT audit guidance; this is the first confirmed OT-specific gap. No other functionality has been established as a prerequisite for the initial OT workflow. Use existing ARTEX against authorized targets/evidence; do not repeat baseline tests. Full product completeness and production OT compatibility are not established. |
+| Capability preservation | Existing ARTEX behavior remains the default. Remaining limits are described in the linked capability documentation. |
 
-This milestone is source inspection and integration design. No assessment tools were launched and no targets were scanned. Go and Docker were unavailable through command discovery, so no compilation, upstream tests, or runtime isolation checks were completed.
+## Existing ARTEX functionality — reuse
 
-## Reuse matrix
+Source review confirms these paths. A missing named integration, absent configuration or untested deployment is not proof of a missing capability. No new code gap has been established for basic discovery, supplied-log analysis or access through existing tool interfaces.
 
-| Responsibility | Source evidence at reviewed revision | Decision |
-|---|---|---|
-| Planner and workers | agent/finding_recorder.go injects a shared recorder into Planner, Worker, MainAgent and ToolSet. README describes planner/worker graph workflow. | Reuse framework. Full dispatch path still needs inspection and runtime validation. |
-| Activity history | db/exploration.go Activity records worker, kind, tool, tool-use ID, errors, summary, detail, metadata, timestamp and token usage. | Extend existing activity model with engagement/profile versions and explicit authorization/evidence correlation. |
-| Model selection | db/config.go LLMProfile holds endpoint, model, proxy, provider policy options, rate limits and failover settings. | Reuse profiles. Trace every outbound provider path before adding disclosure enforcement. |
-| Asset inventory | db/assets.go Asset includes company/task associations, IP/service/application fields, extensible Extra metadata and last-seen. | Reuse IDs and associations. Define OT/identity/endpoint attributes and reconciliation rules. Verify asset-type validation before adding new types. |
-| Scheduling | server/scheduler.go implements interval and event triggers, queue dispatch, persisted watermarks and concurrency reconciliation. Triggers attach to custom agents. | Reuse scheduler. Add configuration/telemetry-change events and coverage freshness where absent. Verify recovery semantics through existing tests. |
-| Finding storage | db/schema.sql findings links tasks, graph nodes and assets with summary, evidence, severity and status. | Extend structured metadata for operational risk and applicable scoring. Preserve existing callers. |
-| Evidence recording | agent/finding_recorder.go exposes FindingRecorder, duplicate traffic binding and task-owned capture checks. | Preserve atomic host-owned recording and extend artifact types. |
-| Verification | server/finding_verification.go verifies bound response-body evidence with quote and proof-level conditions. | Keep HTTP verifier. Add typed verifiers for configuration records, scanner results, logs and packet/session observations. |
-| Retests | db/finding_retests.go and db/schema.sql store independent retests, original snapshots, status, verdict and timestamps. | Reuse lifecycle. Add check-specific verification without changing historical results. |
-| Worker isolation and scope | docs/SANDBOX.md and docker-compose.yml describe isolated workers, runner and egress. | Reuse candidates. Enforce approved profiles through existing paths after tracing and runtime checks. |
-| AIVSS | Targeted search of db, evidence and llmrec returned no AIVSS references. | Candidate gap, not proof of repository-wide absence. Complete whole-repository assessment and reuse the official calculator if compatible. |
+| Capability | Existing implementation / decision |
+| --- | --- |
+| Read/search supplied logs | [Read, Grep, Glob, LS and Bash](../agent/filetools.go). Logs must be available in the permitted task workspace; reuse these tools. |
+| Retrieve/process external data | [Command, Python-script and HTTP custom tools](../server/customtool.go). Configure existing interfaces for a concrete source before considering an adapter. |
+| External tool integrations | [MCP assembly](../server/assembly.go). Reuse a suitable existing MCP server when available; do not create another connector framework. |
+| External asset synchronization | [ScopeSentry sync](../server/sync_scopesentry.go) already imports assets through MCP into the company asset graph. |
+| Scanning and structured scan import | [Existing scan readers](../agent/scan_ingest_tool.go): Nmap, Nuclei, httpx and ffuf. Supported formats are not a ceiling on what scripts/file tools can analyze. |
+| Findings, assets, facts and reports | Existing tool/storage/Reporter/retest workflows; use them for observed IT/OT evidence. General log analysis is not a new Metropolis capability. |
+| Credentials and model selection | [Task credentials](../agent/tools_creds.go) and existing provider profiles. Existing credential disclosure to agents/activity is documented in the test README. |
+| Repeated work | [Existing scheduler](../server/scheduler.go) supplies interval/event triggers for custom agents. Source-specific collection state is a requirement to assess, not an assumed missing feature. |
+| Scope, approvals and isolation | Preserve existing controls and tool bindings. Log access does not imply automatic visibility into all network traffic. |
 
-## Concrete integration design
+File access, custom tools, MCP assembly, scheduling, credentials and ScopeSentry sync match the local ARTEX reference after line-ending normalization. Scan/import and asset tool paths have documented Metropolis modifications. This is source evidence for the listed capabilities, not a claim that every ARTEX feature has been audited or every source configured.
 
-### Engagement profiles
+## Our additions and changes — completed implementation
 
-Represent an engagement with existing company/task records and an immutable approved profile reference. Profile additions cover target scope, permitted check classes, privileges, windows, traffic/concurrency budgets, expiry, stop conditions and allowed model providers. Trace the existing scope/interception/egress mechanisms and connect those controls to the same approved version. Every execution record must identify the profile and decision used. Revocation must reach active and queued work.
+Implemented does not mean production-validated. Detailed behavior and limits remain in the linked documents.
 
-### Evidence extensions
+| Addition / change | Delivered capability | Remaining development gap |
+| --- | --- | --- |
+| [Native Nmap execution](native-nmap.md) | Stock options, NSE, raw/OS scans, CIDR and IPv6 through the existing runner/scope controls and XML importer. | Reuse as delivered; no OT-specific retest prerequisite or replacement scanner. |
+| [Scan evidence quality](native-nmap.md#scan-evidence-diagnostics) | Discovery provenance, timeout/coverage diagnostics, and partial XML from timed-out native scans. Guidance is delivered only with Nmap results. | **Limits:** a timed-out scan keeps completed host groups only, within the existing 1 MiB output budget. Model conclusions still require evidence review. |
+| [IT/OT asset context](ot-asset-context.md) | Site, zone, role, vendor/model, firmware, criticality and source/time on existing assets. | Use existing asset writes first; extend only for a specific unsupported requirement. |
+| [Non-HTTP finding evidence](finding-aivss-profiles.md) | Task-owned activity quotes/digests and finding-page rendering. | Built-in non-HTTP proof verification is an optional future extension, not an assessment prerequisite; current source matching establishes provenance, not vulnerability validity. |
+| [Offline importer](../extensions/ot/README.md) | Normalized inventory/configuration observations through an adapter. | Dedicated normalizer accepts its documented format; existing ARTEX script/API/MCP paths remain available for other sources. |
+| [Worker toolkit](../Dockerfile.worker) | Adds Nuclei with templates, httpx, subfinder, katana, dalfox, SQLmap and SSH/SMB Python libraries to isolated workers. | No OT-specific collector. |
+| [Deployment backups](OPS.md#3-backup-and-restore) | Data archives cover named Docker volumes; new keys and skills archives. | Tool infrastructure recovery, not assessment of client backups. |
+| [OWASP AIVSS integration](finding-aivss-profiles.md#aivss-integration) | Official calculator adapter, provenance and finding display. | Implemented; auditing workflow is goal 2 and the tool remains disabled. Not a demonstrated AI-agent vulnerability assessment. |
 
-Keep the existing recording service and traffic bindings. Introduce a typed evidence contract for HTTP exchanges, configuration snapshots, structured scanner observations, endpoint events, network sessions and analyst observations. Each record carries asset/task/check IDs, source and collection method, collector version, collection and ingestion times, artifact digest/reference, classification, truncation state and validation status.
+### Optional cleanup
 
-Keep existing HTTP verification intact. Dispatch additional evidence types to appropriate validators. An authentic record supports only the specific observation it contains. Missing data produces inconclusive or untested coverage. Preserve the original artifact separately from normalized facts and generated prose.
+| To do | Detail |
+| --- | --- |
+| Remove migration 0050 | Left over from the removed profiles feature; harmless and unused. Do this before updating to an ARTEX version that ships its own 0050: delete the file, drop the empty `task_assessment_profiles` table and its `schema_migrations` row, then rebuild. ARTEX will not start if only one side is removed. |
 
-### Domain integrations
+## Validation work — separate from development
 
-Start with directory/Windows and Linux configuration evidence, firewall exports, Zeek/Malcolm metadata and an established scanner's structured output. Reuse existing execution or ingestion interfaces after confirming their authorization and data contracts. Add SIEM/EDR evidence so findings can assess observed defensive visibility. Prioritize read-oriented assessment connectors and keep remediation execution outside the agreed product scope.
+Results and evidence are maintained only in the [test README](../work/test-results/README.md).
 
-Do not rebuild packet parsers, scanners or model-provider clients where suitable maintained implementations exist. Verify protocol coverage, versions, permissions and license compatibility for selected integrations.
+| Workstream | Progress | Remaining coverage |
+| --- | --- | --- |
+| Local stack, provider, scanning and scope | Completed for documented local/LAN and controlled-lab paths. | No all-tools or production OT claim. |
+| Tool dispatch, HTTP findings/evidence/reports/retests | Completed for the controlled core workflow. | Broader tool/mode combinations remain untested. |
+| Credentialed IT and deployment recovery | Completed for Linux SSH, standalone SMB and same-host restore/resume. | AD/Kerberos, native Windows/domain policy, off-host recovery and broader client authorization. |
+| First OT-oriented LAN assessment | Completed on the authorized LAN using existing tools; see the test README. | OT identities and defensive telemetry remain unestablished. Treat execution/reporting issues as observed workflow roadblocks, not assumed missing assessment features. |
+| Additional fixtures / baseline retests | Not planned for unchanged ARTEX functionality. | Only for a real change, defect or specifically required support claim. |
+| Continuous operation | Partial lifecycle coverage; broader acceptance pending. | Scheduled runs, multi-worker behavior, stale/missing data and connector failure recovery. |
 
-### Scheduling and continuous evaluation
+## Goals and to-do order
 
-Adapt the existing custom-agent scheduler for bounded campaigns and permitted change-triggered checks. Reconcile duplicate events with stable source IDs and configuration digests. Preserve last-observed time, last-evaluated time and evidence freshness separately. Rate-limit changes and coalesce repeated updates. A failed connector must expose reduced coverage rather than a clean assessment result.
+Ultimate goal: audit OT infrastructure. Where OT and IT overlap, use existing ARTEX functionality and fixtures unchanged; build only what is specific to OT and demonstrably absent. Before building any item, record what ARTEX already covers and the exact gap. Nothing in this table is implemented yet.
 
-### AI and audit records
+| Order | To do | Reuse from ARTEX | Gap to fill | Done when |
+| --- | --- | --- | --- | --- |
+| 1 | **OT infrastructure auditing** | Scanning, scope/approvals, credentials, file/log analysis, evidence, findings and retests. Stock Nmap scripts (Modbus, S7, EtherNet/IP, BACnet, Fox, IEC 104, Omron and others) through native `nmap_scan`, and bundled Nuclei SCADA/PLC templates. | No OT audit guidance or OT skill in ARTEX: safe check selection and order, device identification, segmentation/remote access, unauthenticated protocols, firmware/end-of-life, and configuration/log review. Start with an OT skill in the existing [skills](../skills) format; add OT-specific fixtures (simulated devices) only to test it. | The skill completes an evidence-backed audit of simulated OT devices, then an authorized real assessment using the [steps below](#next-work--first-ot-assessment). |
+| 2 | **OWASP AIVSS 1.0 auditing** (AI-agent vulnerabilities; specification published 2026-12-22) | [AI application security skill](../skills/ai-app-security/SKILL.md) for testing; findings and evidence workflow. Already added by Metropolis: the [official calculator adapter](finding-aivss-profiles.md#aivss-integration) and finding display. | No workflow connects test evidence to AIVSS assessment inputs and scoring. Separate audit type from OT; needs an authorized AI agent to test. | A real tested finding is scored from its evidence, with human review status shown. |
+| 3 | **Full audit report** | [Per-task report](../report/report.go) (summary, findings, coverage gaps), finding exports and Reporter write-ups. | The report is titled as a penetration test. It has no executive summary, IT/OT sections, scope/method/limitations section or cross-task view. | One report covers an engagement: scope, method, assets, findings, recommendations, constraints and untested areas. |
+| 4 | **[Constraint and refusal visibility](#constraint-and-refusal-visibility)** | Stored task constraints and their Overview tab management, refusal detection, activity history and LLM records. | No single view of what limited the agent, who set each limit and what went unchecked. | Limits and refusals are visible per task with origin, source link and affected coverage. |
 
-Reuse model profiles and request/activity telemetry. Add engagement-specific provider restrictions, outbound data classification and redaction. Failover must obey the same approved disclosure policy. Keep credentials as protected references and prevent secret values from entering prompts or exports.
+## Next work — first OT assessment
 
-Record agent/task lineage, approved profile, tool/version, redacted inputs, authorization result, timestamps, outputs and errors, evidence links and reviewer decisions. Retain concise decision summaries. Define retention, deletion, role access and tamper evidence before client deployment.
+These steps are the real-assessment part of goal 1.
 
-For applicable agentic vulnerabilities, retain assessed system versions, unchanged CVSS v4 vector/score, LC/CP/AP/RH/ES metrics, Effect Class, uplift, AIVSS, unknowns/ranges, evidence references, assessor/tool/version and reassessment date. Use the supplied AIVSS specification and official reference implementation for detailed conformance. Ordinary execution auditing remains necessary across all assessment types.
+Use existing tools, task templates, skills, scope and approval controls. No new scanner, parser, connector, fixture or mandatory profile is a prerequisite for this assessment. New development requires a concrete gap, not an unconfigured integration or unavailable input.
 
-## Representative validation fixture
+| Order | Work | Completion criterion |
+| --- | --- | --- |
+| 1 | Obtain identified OT assets, inventory or existing OT logs/configuration evidence. The first LAN assessment is complete. | Establish which targets/evidence actually represent PLC/SCADA or OT infrastructure; reuse existing ARTEX tools. |
+| 2 | Review observed execution/reporting roadblocks, then configure existing tasks/tools for the supplied OT inputs. | Account for interrupted scans, retry behavior and model classifications through existing controls/configuration first. No feature development or repeat baseline tests assumed. |
+| 3 | Perform the authorized assessment. | Record observed services, communications/configuration evidence and supported findings; distinguish unknowns and unavailable coverage. |
+| 4 | Review findings and recommendations through existing reporting/retest workflows. | Evidence-backed conclusions; verify fixes where authorized. Keep dated results in the test README, not this plan. |
+| 5 | Only if blocked by a demonstrated capability gap, specify the smallest change. | Cite the requirement, existing source/configuration and actual shortfall before proposing code or fixtures. |
 
-Assume three sites and 250 assets across Windows/AD, Linux, network devices, PLCs and SCADA. Include EtherNet/IP, Modbus TCP and selected OPC UA, partial EDR, a SIEM, firewalls and limited OT monitoring. These are planning assumptions, not measured client facts.
+### Constraint and refusal visibility
 
-## Next implementation gates
+**To do; not implemented.** Use the task 14 cases below to guide the new display, not to justify replacing existing ARTEX detection/logging. Historical outcomes and raw evidence remain in the [single test README](../work/test-results/README.md).
 
-1. Inspect remaining planner, permission, ingestion, provider and evidence paths at this revision. Produce callable interface and migration details.
-2. Establish Go/Docker tooling and run relevant upstream tests in an isolated environment. Do not infer passing tests from the presence of test files.
-3. Demonstrate existing ARTEX workflow against controlled fixtures before writing replacements.
-4. Implement the smallest typed-evidence extension and one read-oriented connector. Verify historical HTTP findings still work.
-5. Verify profile denial/revocation, cloud-data policy, redaction, restart recovery, duplicate handling and retest lineage.
-6. Expand connectors and continuous evaluation, then validate representative scale and operator workflow.
+User need: ARTEX gave only a few refusal-related flags and no clear view of the constraints the agent was working under.
 
-## Sources
+| Situation / example | What ARTEX currently shows | Gap to address in the dashboard |
+| --- | --- | --- |
+| Constraints the agent registered | The Overview tab lists allow/deny constraints for viewing and editing. The database and API record each one's origin; in task 14 all nine came from the `goals` agent, extracted from the task text. | The Overview tab does not show the origin. Show whether the operator or an agent added each constraint, so agent interpretations can be checked and corrected. |
+| Limits outside the constraint list | Limits the planner writes into worker instructions are not registered as constraints. | Show these as review candidates beside the registered constraints. |
+| Explicit provider refusal | [Stop-reason detection](../agent/providerstop.go) recognizes `refusal` / `content_filter`; [session summaries](../agent/terminalreason.go) can label an empty refusal turn. LLM Records lists OK/Error, not a dedicated refusal status. | Surface the provider signal by task/session even when the API call is OK or the response contains text; link to the original response. |
+| Refusal or narrowing written as ordinary text | Stored as model output. No general automatic classification of “I cannot” or skipped work. | Flag review candidates separately from explicit provider signals. Keywords alone must not establish a refusal; show context and reviewer disposition. |
+| Planner-added UDP exclusions in task 14 | The planner instruction prohibited UDP version/content probes, then attributed omitted work broadly to operator constraints. The original goal did not explicitly ban UDP version probing. | Compare the original instructions with planner/worker instructions. Identify the actor and affected check; distinguish model interpretation from an explicit user or assistant-harness restriction. |
+| Assistant-selected ports, NSE and deadline | Run settings are recorded in task/tool inputs. They were not reduced ARTEX capabilities or provider policy. | Show who selected each restriction and its effect on coverage. Do not label assistant-selected settings as user requirements or inherited tool limits. |
+| Timeout, zero-target command, path error or evidence-guard rejection | Existing tool/session activity records the event. A command may exit successfully while scanning zero targets; a guard can correctly reject unsupported evidence. | Separate runtime failure, invalid invocation and guard enforcement from provider refusal. Show whether the check ran, produced usable evidence or was recovered. |
+| Expired certificate kept informational in task 14 | Certificate-validation failure was observed; the model retained it in facts/report text and registered no vulnerability finding. | Show observed issues and classification decisions alongside findings. Informational classification is not refusal, and an empty Findings page is not a clean assessment. |
+| Raw LLM records start after the assessment began | Current recording state and retained responses are available; activity history covers different events. Neither proves that every historical call was recorded. | Show retained time ranges and complete/partial/unknown audit coverage. Missing records must remain unknown, not become “no refusals.” |
+| Task goals complete with assessment gaps | Existing task completion indicates planner/goal completion, not exhaustive security coverage. | Link refusals, restrictions and failures to affected checks: completed, blocked, skipped, inconclusive or untested. Do not infer what omitted work would have found. |
 
-- ARTEX pinned repository https://github.com/BaaRai/ARTEX/tree/1a42d611f2415dbcf42896abe0bd2aab6a1568f2
-- Malcolm overview https://malcolm.fyi/docs/
-- OWASP AIVSS https://aivss.owasp.org/
-- NIST OT guidance https://csrc.nist.gov/pubs/sp/800/82/r3/final
+Proposed smallest first step: show the existing origin beside each constraint. Then add a per-task toggle that expands a combined view of constraints, refusals and skipped checks. The toggle controls display only. It is separate from the existing settings that control whether constraints are sent to the planner and workers.
 
-## Remaining uncertainties
+Minimum display: task/session/time, affected check or target, category and originating actor, explicit signal versus review candidate, source-record link, coverage impact, review disposition and recording coverage. Reuse [LLM records](../server/commands.go) and [activity capture](../agent/capture.go); determine whether any storage changes are needed only during implementation. Preserve execution behavior and defaults; this dashboard adds visibility, not new assessment restrictions.
 
-This is a focused source review. Detailed connector APIs, full policy enforcement, tenant isolation, all provider paths, scoring conformance and production OT behavior remain unverified. No production-readiness claim is made. Exact maintenance and license obligations require review for the chosen extension and internal deployment model.
+### Targets and access needed
 
+| Input | Needed to start? | Details |
+| --- | --- | --- |
+| OT targets / scope | Yes for live assessment | IPs/CIDRs, exclusions and site/zone; identify PLCs, SCADA/HMIs or engineering workstations where known. Prior LAN authorization remains recorded but does not identify which devices are OT targets. |
+| Assessment objective and permitted actions | Yes | For example, exposure/service review, segmentation or logging review. State production/lab status, approved active actions, timing and operational stop contact/conditions. These are engagement settings, not added product restrictions. |
+| Network reachability | For live tools | Route from the ARTEX execution environment to targets or approved management/log APIs; relevant VLAN/VPN/jump-host access if required. Supplied evidence can support an offline assessment instead. |
+| Provider-data handling | Before sending client evidence | Whether the active DeepSeek provider may receive OT data/credentials, or an existing local-model option must be configured. Existing credentials may enter model context and saved tool activity. |
+| Credentials | If required by selected checks | Authorized accounts/API tokens through ARTEX's credential/tool configuration, not chat. Credentials are not necessary for every discovery task. |
+| Existing evidence / monitoring access | Optional; required for claims about observed communications/logging | Available inventory, diagrams, firewall/configuration exports, network/OT-monitor logs, or existing API/MCP access. Collect only what the assessment needs; do not assume passive traffic is visible from the ARTEX host. |
+
+Source freshness, disclosure and collection failures are assessed through existing behavior/configuration first. No new assessment has been launched by updating this plan.
+
+## Deferred and open items
+
+| Item | Status |
+| --- | --- |
+| RFQ-specific delivery | Deferred by the user; not driving current implementation. |
+| AI-agent vulnerability assessment | Now goal 2, after OT auditing. Calculator examples do not establish access to a deployed agent or demonstrate its vulnerability. |
+| Optional mobile, Ghidra, Kubernetes and multi-provider validation | Excluded from current validation by the user; existing features remain available. |
+| Production OT deployment | Acceptance outstanding. No new production probes are authorized by this document. |
+| Representative scale | Three sites / approximately 250 mixed IT/OT assets remains a planning assumption, not measured coverage. |

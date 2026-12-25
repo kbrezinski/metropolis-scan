@@ -38,10 +38,9 @@ foreach ($finding in $findings) {
 if ($Detailed) {
     Save-TestArtifact 'health.json' (Get-TestAPI '/health')
     Save-TestArtifact 'assets.json' (Get-TestAPI '/assets?type=ip&limit=100')
-    Save-TestArtifact 'assessment-profile.json' (Get-TestAPI "/tasks/$taskID/assessment-profile")
     Save-TestArtifact 'egress.json' (Get-TestAPI "/tasks/$taskID/egress")
     $toolResults = @()
-    $wanted = @('Bash','metropolis_fixture_prepare','metropolis_configuration_import','metropolis_aivss_assess','report_finding','record_fact','list_findings')
+    $wanted = @('metropolis_fixture_prepare','metropolis_configuration_import','metropolis_aivss_assess','report_finding','record_fact','list_findings')
     foreach ($item in @($activity.items | Where-Object { $_.kind -eq 'tool_result' -and $_.tool -in $wanted })) {
         $detail = Get-TestAPI ("/exploration/activity/{0}?task={1}" -f $item.seq,$taskID)
         $toolResults += @{ seq=$item.seq; tool=$item.tool; is_error=$item.is_error; detail=$detail.detail }

@@ -369,7 +369,7 @@ install_docker(){
   use_desktop_overlay_on_windows
   info "building the panel and the sandbox images from this checkout..."
   "${COMPOSE_CMD[@]}" build artex artex-runner
-  "${COMPOSE_CMD[@]}" --profile build-only build artex-worker artex-egress-proxy
+  "${COMPOSE_CMD[@]}" --profile build-only build artex-worker artex-egress-proxy artex-nmap
   info "starting..."
   "${COMPOSE_CMD[@]}" up -d
   ok "started → http://localhost:8787"

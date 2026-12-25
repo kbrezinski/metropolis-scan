@@ -612,14 +612,7 @@ func (s *Server) seedOrchestrationTools() {
 	nmapTool := s.toolNmapScan()
 	nmapSchema, _ := json.Marshal(nmapTool.InputSchema())
 	_ = s.m.PG().SeedTool(nmapTool.Name(), nmapTool.Description(), nmapSchema, json.RawMessage(`["worker","pentest"]`))
-	// Refresh only the changed built-in schemas; preserve enabled state and bindings.
-	_ = s.m.PG().RefreshToolDefaults(nmapTool.Name(), nmapTool.Description(), nmapSchema)
-	for _, seed := range agent.BuiltinToolSeeds() {
-		if seed.Key == "report_finding" {
-			schema, _ := json.Marshal(seed.Schema)
-			_ = s.m.PG().RefreshToolDefaults(seed.Key, seed.Desc, schema)
-		}
-	}
+	s.refreshMetropolisToolSchemas()
 
 	for _, t := range s.platformTools() {
 		schema, _ := json.Marshal(t.InputSchema())
@@ -640,7 +633,8 @@ func (s *Server) seedOrchestrationTools() {
 	s.seedPlannerDefaultBindings()
 	s.seedPlannerListAssetsBinding()
 	s.seedCompanyScopeRebind()
-	s.seedWorkerReadToolsUnbind()  // list_facts/list_companies/list_worker_traces unbound from worker's defaults (one-time)
+	s.seedWorkerReadToolsUnbind() // list_facts/list_companies/list_worker_traces unbound from worker's defaults (one-time)
+	s.seedWorkerFactsUnbind()
 	s.seedWorkerReadbackRebind()   // repairs an old migration's wrong removal: re-binds search_all_worker_traces/get_worker_trace/node_detail back onto worker (one-time)
 	s.seedTaskCredentialBindings() // save/list_task_credential onto worker + pentest (one-time, #3)
 	s.healListTaskCredentialsSchema()
@@ -1259,6 +1253,51 @@ func (s *Server) seedAutoGoalConstraintBindings() {
 		schema, _ := json.Marshal(sd.Schema)
 		if err := s.m.pg.RefreshToolDefaults(sd.Key, sd.Desc, schema); err != nil {
 			log.Printf("[tools] refresh %s schema failed: %v", sd.Key, err)
+			return
+		}
+	}
+	_ = s.m.pg.SetSetting(flag, "true")
+}
+
+// seedWorkerFactsUnbind undoes, once, an earlier Metropolis migration that bound
+// list_facts to workers. ARTEX reserves it for the planner and main agent. Databases
+// that never ran that migration are untouched, as is any later operator re-binding.
+func (s *Server) seedWorkerFactsUnbind() {
+	const bound, flag = "metropolis_worker_facts_binding_v1", "metropolis_worker_facts_unbind_v1"
+	if v, _, _ := s.m.pg.GetSetting(bound); v != "true" {
+		return
+	}
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	if err := s.m.pg.RemoveAgentFromTool("worker", "list_facts"); err != nil {
+		log.Printf("[worker] list_facts unbinding failed: %v", err)
+		return
+	}
+	_ = s.m.pg.SetSetting(flag, "true")
+}
+
+// refreshMetropolisToolSchemas brings already-seeded rows of the tools Metropolis
+// adds or extends up to the code defaults, once per version flag, so operator edits
+// survive restarts. Bump the flag when these descriptions or schemas change.
+func (s *Server) refreshMetropolisToolSchemas() {
+	const flag = "metropolis_tool_schema_refresh_v1"
+	if v, _, _ := s.m.pg.GetSetting(flag); v == "true" {
+		return
+	}
+	nmapTool := s.toolNmapScan()
+	schema, _ := json.Marshal(nmapTool.InputSchema())
+	if err := s.m.pg.RefreshToolDefaults(nmapTool.Name(), nmapTool.Description(), schema); err != nil {
+		log.Printf("[tools] refresh %s schema failed: %v", nmapTool.Name(), err)
+		return
+	}
+	for _, seed := range agent.BuiltinToolSeeds() {
+		if seed.Key != "report_finding" {
+			continue
+		}
+		schema, _ := json.Marshal(seed.Schema)
+		if err := s.m.pg.RefreshToolDefaults(seed.Key, seed.Desc, schema); err != nil {
+			log.Printf("[tools] refresh %s schema failed: %v", seed.Key, err)
 			return
 		}
 	}

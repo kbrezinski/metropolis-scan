@@ -7,13 +7,13 @@ Docker (recommended):
 ```bash
 cp .env.example .env          # set POSTGRES_PASSWORD and ARTEX_RUNNER_TOKEN; optionally an LLM key
 docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy
+docker compose --profile build-only build artex-worker artex-egress-proxy artex-nmap
 docker compose up -d
 docker compose logs artex | grep "Setup token"
 ```
 
-The `--profile build-only` build is required: `artex-worker` and `artex-egress-proxy` are
-build-only services the runner instantiates per task, and a plain `docker compose up -d --build`
+The `--profile build-only` build is required: `artex-worker`, `artex-egress-proxy` and
+`artex-nmap` (native `nmap_scan`) are build-only services the runner instantiates on demand, and a plain `docker compose up -d --build`
 skips them (the first task then fails with `No such image: artex-egress-proxy:local`, #900).
 
 Open `http://localhost:8787`. The first visit to `/setup` asks for the one-time setup
@@ -61,10 +61,13 @@ and are edited in **System → LLM / Settings / Notify**, not in `config.json`.
 
 ```bash
 scripts/backup.sh                       # database dump only, 14 rotations
-scripts/backup.sh --with-data --keep 30 # also archive the data/ bind mount
+scripts/backup.sh --with-data --keep 30 # also archive deployed data (bind or named volume)
+scripts/backup.sh --with-data --with-keys --with-skills # complete deployment files
 ```
 
-The dump runs inside the `postgres` compose service, so no host `psql` is needed. Restore into an empty database:
+Compose parses deployment configuration, including `.env`; the script does not execute it as shell code. The dump runs inside the `postgres` service, so no host `psql` is needed. For a consistent deployment snapshot, stop the application and runner while leaving PostgreSQL running, then back up the database and deployment files. Optional archives use the service’s actual mounts even while the application is stopped.
+
+Restore into an empty database:
 
 ```bash
 gunzip -c backups/artex-db-<ts>.sql.gz | docker compose exec -T postgres \
@@ -73,7 +76,7 @@ gunzip -c backups/artex-db-<ts>.sql.gz | docker compose exec -T postgres \
 
 Back up the key directory as well: without it, JWTs cannot be verified and sealed
 secrets cannot be decrypted. Keep it outside the database backup but under the same
-access controls.
+access controls. `--with-keys` creates a separate sensitive archive and includes the effective `ARTEX_SECRET_KEY` when configured. Restore the matching database, data, keys and skills into their deployment mounts before starting the application. Do not run an original runner and a recovery runner against the same Docker engine simultaneously: existing runner recovery discovers managed containers across projects.
 
 Schema migrations are forward-only (`db/migrations/`, rules in `db/db.go`): there are
 no down migrations. An older binary refuses to start against a database that has a

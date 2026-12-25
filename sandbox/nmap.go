@@ -166,6 +166,17 @@ func planNativeNmap(ctx context.Context, taskID string, r NmapRequest, never []n
 			plan.ExtraHosts = append(plan.ExtraHosts, host+":"+a.String())
 		}
 	}
+	// Native argv may contain approved hostname targets without the convenience
+	// targets field. Pin them through the same existing domain policy as well.
+	for _, host := range r.Args {
+		if !p.domainAllowed(host) {
+			continue
+		}
+		if a, e := p.ResolveAndCheck(ctx, host); e == nil {
+			add(netip.PrefixFrom(a, a.BitLen()), false)
+			plan.ExtraHosts = append(plan.ExtraHosts, host+":"+a.String())
+		}
+	}
 	if r.Scan != "" {
 		mode := map[string]string{"connect": "-sT", "syn": "-sS", "udp": "-sU"}[r.Scan]
 		if mode == "" {

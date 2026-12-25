@@ -254,7 +254,7 @@ update_docker(){
   # runner creates one container of each per task.
   info "Building the panel and the sandbox images from this checkout…"
   "${COMPOSE_CMD[@]}" build artex artex-runner
-  "${COMPOSE_CMD[@]}" --profile build-only build artex-worker artex-egress-proxy
+  "${COMPOSE_CMD[@]}" --profile build-only build artex-worker artex-egress-proxy artex-nmap
   info "Recreating artex and artex-runner (schema migrates automatically on restart)…"
   "${COMPOSE_CMD[@]}" up -d artex artex-runner
   ok "Update complete → http://localhost:8787"

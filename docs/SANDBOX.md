@@ -84,7 +84,7 @@ and the runner refuse to start with a token that holds `$(` or `${`. Then build 
 
 ```bash
 docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy
+docker compose --profile build-only build artex-worker artex-egress-proxy artex-nmap
 docker compose up -d
 ```
 

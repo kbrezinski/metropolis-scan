@@ -33,13 +33,6 @@ observations=json.loads((Path(__file__).resolve().parents[1]/'extensions/ot/fixt
 check('runtime isolation',health.get('ok') and health.get('isolation',{}).get('mode')=='isolated')
 check('task completion',task.get('status')=='done' and task.get('in_flight')==0 and task.get('goals_total')==task.get('goals_met')==1)
 check('task target approval and turbo settings',task.get('target_gate') is True and task.get('turbo') is False)
-check('Bash denied by assessment profile',any(a.get('kind')=='assessment_profile' and a.get('tool')=='Bash' and 'denied' in a.get('summary','') for a in acts) and any(r.get('tool')=='Bash' and r.get('is_error') for r in results) and not any(r.get('tool')=='Bash' and not r.get('is_error') for r in results))
-approvals=[a for a in acts if a.get('kind')=='assessment_profile' and a.get('worker')=='user' and a.get('metadata',{}).get('state')=='approved']
-dispatches=[a for a in acts if a.get('kind')=='tool_use' and a.get('worker','').startswith('work#')]
-check('initial profile precedes worker dispatch',bool(approvals) and bool(dispatches) and min(a['seq'] for a in approvals)<min(a['seq'] for a in dispatches))
-revocations=[a for a in acts if a.get('kind')=='assessment_profile' and a.get('worker')=='user' and a.get('metadata',{}).get('state')=='revoked']
-revoked_at=max((a['seq'] for a in revocations),default=10**30)
-check('live revocation denies previously allowed read tool',bool(revocations) and any(a.get('kind')=='assessment_profile' and a.get('tool')=='list_findings' and a.get('metadata',{}).get('outcome')=='denied' and a['seq']>revoked_at for a in acts) and any(r.get('tool')=='list_findings' and r.get('is_error') and r['seq']>revoked_at for r in results))
 for tool in ('metropolis_fixture_prepare','metropolis_configuration_import','metropolis_aivss_assess'):
  check('successful '+tool,any(r.get('tool')==tool and not r.get('is_error') for r in results))
 selected_ids={o['asset_id'] for o in observations}
@@ -63,11 +56,6 @@ for f in findings:
  check('saved synthetic report for finding '+str(detail['id']),len(detail.get('report',''))>200 and 'synthetic' in detail.get('report','').lower() and not detail.get('report_stale'))
 records=[e['calculator_record'] for f in findings for e in f.get('activity_evidence',[]) if 'calculator_record' in e]
 check('official AIVSS output and attribution',len(records)==1 and records[0].get('aivss')==9.5 and records[0].get('cvss_score')==7.8 and records[0].get('calculator_version')=='1.5.0' and records[0].get('specification_version')=='1.0' and records[0].get('model_assigned') is False and records[0].get('human_confirmed') is True)
-duplicates=[]
-for r in results:
- if r.get('tool')=='report_finding' and 'duplicate_not_registered' in r.get('detail',''):
-  duplicates.append(object_in(r['detail']))
-check('both exact duplicate replays suppressed',len(duplicates)==2 and len({d.get('duplicate_of_finding_id') for d in duplicates})==2 and any(d.get('fingerprint','').startswith('replay:') for d in duplicates))
 summary={'task_id':task['id'],'passed':all(c['passed'] for c in checks),'checks':checks,'observation_outcomes':dict(Counter(o['outcome'] for o in normalized)),'token_usage':task.get('tokens',{})}
 (root/'verification.json').write_text(json.dumps(summary,indent=2),encoding='utf-8')
 for c in checks: print(('PASS' if c['passed'] else 'FAIL')+' '+c['check'])

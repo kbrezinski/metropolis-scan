@@ -101,14 +101,6 @@ func WithAdvisor(ctx context.Context, a Advisor) context.Context {
 }
 
 func (g *Guard) preToolUse(ctx context.Context, ev hook.Event) hook.Result {
-	if intercept.AssessmentProfilesEnabled() && ctx.Err() != nil {
-		return g.block(ev.ToolName, systemBlockMessage("work cancelled; platform safety controls blocked execution"), toolAuditCommand(ev))
-	}
-	if g.interceptor != nil {
-		if err := g.interceptor.CheckAssessmentProfile(ctx, ev.ToolName, ev.Input); err != nil {
-			return g.block(ev.ToolName, systemBlockMessage(err.Error()), toolAuditCommand(ev))
-		}
-	}
 	intercept.TouchStatefulHeartbeat(ctx)
 	cmd := toolAuditCommand(ev)
 	var decided bool
@@ -133,12 +125,6 @@ func (g *Guard) preToolUse(ctx context.Context, ev hook.Event) hook.Result {
 			if msg, hold := advise(ctx, ev.ToolName, ev.Input); hold {
 				res = g.block(ev.ToolName, msg, cmd)
 			}
-		}
-	}
-	// Approval waits and advisor checks can outlive a profile window or revocation.
-	if res.Decision != "block" && g.interceptor != nil {
-		if err := g.interceptor.CheckAssessmentProfile(ctx, ev.ToolName, ev.Input); err != nil {
-			res = g.block(ev.ToolName, systemBlockMessage(err.Error()), cmd)
 		}
 	}
 	if g.targetOnly {

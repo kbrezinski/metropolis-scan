@@ -74,6 +74,10 @@ The two build commands are both needed: `artex-worker` and `artex-egress-proxy` 
 services the runner instantiates per task, and a plain `docker compose up -d --build` skips them
 (the first task then fails with `No such image: artex-egress-proxy:local`, #900).
 
+In a Metropolis Scan checkout, also build the native Nmap image, on first install and after each
+update; without it the `nmap_scan` tool cannot start:
+`docker compose --profile build-only build artex-nmap`.
+
 Open <http://localhost:8787>, paste the setup token, then choose the console password.
 
 Check the stack:

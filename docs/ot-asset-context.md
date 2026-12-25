@@ -42,7 +42,7 @@ python normalize_configuration.py --input fixtures/inventory.json --profile enga
 
 Output is an asset batch for the existing ARTEX input. Attach the approved task_id when calling the asset API. It rejects unknown/out-of-profile inventory IDs and duplicate addresses before emitting output. Scope checks here supplement ARTEX's authoritative execution and asset controls. The draft fixture profile grants no live assessment permission.
 
-## Code and verification
+## Implementation
 
 - db/asset_assessment_context.go validates and serializes context.
 - db/assets.go persists it through UpsertIP and existing transaction/ownership logic.
@@ -52,3 +52,5 @@ Output is an asset batch for the existing ARTEX input. Attach the approved task_
 - extensions/ot tests cover conversion to the existing IP asset model.
 
 Typed non-HTTP finding artifacts, AIVSS persistence, profile execution enforcement and live connectors remain subsequent increments. This increment implements descriptive asset context and a compatible offline inventory input path.
+
+Validation results: [single local test index](../work/test-results/README.md).

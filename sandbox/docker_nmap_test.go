@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
+	"golang.org/x/net/dns/dnsmessage"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -24,7 +26,8 @@ func TestDockerNativeNmap(t *testing.T) {
 	control := "artex-nmap-control-" + suffix
 	lab := "artex-nmap-lab-" + suffix
 	workspace := os.Getenv("ARTEX_NMAP_TEST_WORKSPACE")
-	b := NewDockerBackend(DockerConfig{EgressNet: control, NmapNetwork: lab, WorkspaceRoot: workspace, HostWorkspaceRoot: workspace})
+	// ARTEX_NMAP_TEST_IMAGE tests a candidate image without retagging the deployed one.
+	b := NewDockerBackend(DockerConfig{NmapImage: os.Getenv("ARTEX_NMAP_TEST_IMAGE"), EgressNet: control, NmapNetwork: lab, WorkspaceRoot: workspace, HostWorkspaceRoot: workspace})
 	if err := b.Ping(ctx); err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +230,7 @@ time.sleep(600)
 		resp, err := b.dockerDo(ctx, http.MethodPost, "/containers/create", map[string]any{
 			"Image": b.cfg.NmapImage, "Cmd": []string{"-sS", "--send-eth", "-n", "-Pn", "--max-retries", "0", "--host-timeout", "10s", "-p", "2222", "-oX", "-", "198.18.211.10", "198.18.211.11"},
 			"Env":        []string{`ARTEX_NMAP_POLICY={"allow4":["198.18.211.10/32"],"deny4":["127.0.0.0/8"],"allow6":[],"deny6":[]}`, "ARTEX_NMAP_TIMEOUT=20"},
-			"HostConfig": map[string]any{"NetworkMode": lab, "ReadonlyRootfs": true, "CapDrop": []string{"ALL"}, "CapAdd": []string{"NET_ADMIN", "NET_RAW", "SETUID", "SETGID"}, "SecurityOpt": []string{"no-new-privileges:true"}},
+			"HostConfig": map[string]any{"NetworkMode": lab, "ReadonlyRootfs": true, "CapDrop": []string{"ALL"}, "CapAdd": []string{"NET_ADMIN", "NET_RAW", "SETUID", "SETGID", "SETPCAP"}, "SecurityOpt": []string{"no-new-privileges:true"}},
 		})
 		if err != nil {
 			t.Fatal(err)
@@ -410,6 +413,8 @@ action=function()
  udp:close()
  local status=io.open("/proc/self/status");local text=status:read("*a");status:close()
  local privileges=text:match("Uid:%s+(%d+)")=="10001" and tonumber(text:match("CapBnd:%s+(%x+)"),16)==8192
+ for _,field in ipairs({"CapEff","CapPrm","CapAmb"}) do privileges=privileges and (tonumber(text:match(field..":%s+(%x+)"),16) & ~8192)==0 end
+ privileges=privileges and text:match("NoNewPrivs:%s+(%d+)")=="1"
  return "ALLOWED="..tostring(allowed).." BLOCKED="..tostring(blocked).." LOOPBACK="..tostring(loopback).." DNS="..tostring(dnsblocked).." PRIVILEGES="..tostring(privileges).." ARGFILE="..tostring(stdnse.get_script_args("scope_test")).." UID="..tostring(text:match("Uid:%s+(%d+)")).." CAP="..tostring(text:match("CapBnd:%s+(%x+)"))
 end
 `
@@ -429,6 +434,49 @@ end
 			t.Fatalf("custom NSE: %v / %+v", err, res)
 		}
 	})
+	t.Run("native hostname pinning", func(t *testing.T) {
+		// Local DNS fixture for the runner's existing resolver, never public DNS.
+		socket, err := net.ListenPacket("udp", "127.0.0.1:0")
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer socket.Close()
+		old := net.DefaultResolver
+		net.DefaultResolver = &net.Resolver{PreferGo: true, Dial: func(ctx context.Context, network, address string) (net.Conn, error) {
+			return (&net.Dialer{}).DialContext(ctx, "udp", socket.LocalAddr().String())
+		}}
+		defer func() { net.DefaultResolver = old }()
+		go func() {
+			buf := make([]byte, 4096)
+			for {
+				n, peer, err := socket.ReadFrom(buf)
+				if err != nil {
+					return
+				}
+				var question dnsmessage.Message
+				if question.Unpack(buf[:n]) != nil || len(question.Questions) == 0 {
+					continue
+				}
+				q := question.Questions[0]
+				answer := dnsmessage.Message{Header: dnsmessage.Header{ID: question.ID, Response: true, RecursionAvailable: true}, Questions: question.Questions}
+				if q.Type == dnsmessage.TypeA {
+					answer.Answers = []dnsmessage.Resource{{Header: dnsmessage.ResourceHeader{Name: q.Name, Type: dnsmessage.TypeA, Class: dnsmessage.ClassINET, TTL: 30}, Body: &dnsmessage.AResource{A: [4]byte{198, 18, 211, 10}}}}
+				}
+				raw, _ := answer.Pack()
+				socket.WriteTo(raw, peer)
+			}
+		}()
+		r := base
+		r.Targets = nil
+		r.Scan = ""
+		r.Ports = ""
+		r.ScopeDomains = []string{".example"}
+		r.Args = []string{"-n", "-sT", "-p", "2222", "fixture.example"}
+		res, err := client.Nmap(ctx, taskID, r)
+		if err != nil || res.ExitCode != 0 || !strings.Contains(res.XML, `protocol="tcp" portid="2222"><state state="open"`) {
+			t.Fatalf("hostname pinning: %v / %+v", err, res)
+		}
+	})
 	t.Run("native help output", func(t *testing.T) {
 		r := base
 		r.Targets = nil
@@ -438,6 +486,31 @@ end
 		res, err := client.Nmap(ctx, taskID, r)
 		if err != nil || res.ExitCode != 0 || !strings.Contains(res.Stdout, "Nmap") || res.XML != "" {
 			t.Fatalf("native help: %v / %+v", err, res)
+		}
+	})
+	t.Run("execution timeout is explicit", func(t *testing.T) {
+		r := base
+		r.TimeoutSeconds = 1
+		r.Args = []string{"-n", "-Pn", "-sS", "-p", "1-65535", "--max-rate", "1"}
+		r.Ports = ""
+		r.Scan = ""
+		res, err := client.Nmap(ctx, taskID, r)
+		if err != nil || res.ExitCode != 124 {
+			t.Fatalf("timeout: %v / %+v", err, res)
+		}
+	})
+	t.Run("timeout keeps completed hosts", func(t *testing.T) {
+		// One probe a second, one host per group: the first host finishes, the
+		// second is still being scanned when the budget ends.
+		r := base
+		r.TimeoutSeconds = 12
+		r.Args = []string{"-n", "-Pn", "-sT", "-p", "2222-2229", "--max-rate", "1", "--max-retries", "0", "--max-hostgroup", "1"}
+		r.Ports = ""
+		r.Scan = ""
+		r.MaxRate = 0
+		res, err := client.Nmap(ctx, taskID, r)
+		if err != nil || res.ExitCode != 124 || !strings.Contains(res.XML, `addr="198.18.211.10"`) || !strings.Contains(res.XML, `portid="2222"><state state="open"`) || strings.Contains(res.XML, "</nmaprun>") {
+			t.Fatalf("partial XML: %v / %+v", err, res)
 		}
 	})
 	for _, action := range []string{"cancel", "kill"} {

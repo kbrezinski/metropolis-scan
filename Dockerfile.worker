@@ -63,7 +63,7 @@ RUN set -eux; \
     apt-get update; \
     apt-get install -y --no-install-recommends \
       bash ca-certificates curl dnsutils git iputils-ping jq netcat-openbsd \
-      nmap openssh-client perl python3 procps tmux; \
+      nmap openssh-client perl python3 python3-paramiko python3-impacket python3-socks procps tmux; \
     rm -rf /var/lib/apt/lists/*; \
     groupadd -g 10001 exec; \
     useradd -u 10001 -g 10001 -d /home/exec -m -s /bin/bash exec; \
@@ -142,6 +142,17 @@ RUN chmod 0755 /usr/local/bin/artex-adb-broker
 # Offline APK static surface extraction (cmd/artex-android-surface).
 COPY --from=wrap-build /out/artex-android-surface /usr/local/bin/artex-android-surface
 RUN chmod 0755 /usr/local/bin/artex-android-surface
+
+# Reuse the panel's pinned assessment toolkit; Compose supplies this named context.
+# Standalone builds: --build-context artex_toolkit=docker-image://artex:local
+COPY --from=artex_toolkit /usr/local/bin/nuclei /usr/local/bin/httpx /usr/local/bin/subfinder /usr/local/bin/katana /usr/local/bin/dalfox /usr/local/bin/
+COPY --from=artex_toolkit /opt/sqlmap /opt/sqlmap
+COPY --from=artex_toolkit /opt/nuclei-templates /opt/nuclei-templates
+RUN ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap \
+    && ln -s /usr/bin/python3 /usr/local/bin/python \
+    && sqlmap --version >/dev/null
+ENV NUCLEI_TEMPLATES_DIR=/opt/nuclei-templates \
+    DISABLE_NUCLEI_TEMPLATES_PUBLIC_DOWNLOAD=true
 
 # Bundled ffuf binary + wordlists: the agent runs in this image, not in the panel.
 COPY --from=wrap-build /out/ffuf /usr/local/bin/ffuf

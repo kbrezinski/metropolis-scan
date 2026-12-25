@@ -168,8 +168,7 @@ func (d *DB) CreateTask(description, goal string, llmProfileID *int64, timeoutSe
 // TaskCreateOptions contains the task data that must be committed atomically
 // with the task/exploration row.
 type TaskCreateOptions struct {
-	AssessmentProfile    *TaskAssessmentProfile // optional profile committed before task launch
-	Name                 string                 // optional task name; empty=unnamed
+	Name                 string // optional task name; empty=unnamed
 	CategoryID           *int64
 	SourceTaskIDs        []int64
 	CompanyIDs           []int64
@@ -386,11 +385,6 @@ RETURNING id, status, paused, created_at`, opts.Name, opts.CategoryID, descripti
 		t.LLMFailoverState = "default"
 	} else {
 		t.LLMFailoverState = "ready"
-	}
-	if opts.AssessmentProfile != nil {
-		if err := saveTaskAssessmentProfileTx(ctx, raw, t.ID, *opts.AssessmentProfile); err != nil {
-			return nil, err
-		}
 	}
 	return t, tx.Commit()
 }

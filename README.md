@@ -32,7 +32,7 @@ git clone https://github.com/kbrezinski/metropolis-scan.git
 cd metropolis-scan
 cp .env.example .env    # set POSTGRES_PASSWORD and ARTEX_RUNNER_TOKEN
 docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy
+docker compose --profile build-only build artex-worker artex-egress-proxy artex-nmap
 docker compose up -d
 docker compose logs artex | grep "Setup token"
 ```
@@ -43,12 +43,14 @@ original ARTEX, so use the ones above for this version.
 
 ## Changes to ARTEX
 
-| Change | Added capability |
-| --- | --- |
-| [IT/OT asset context](docs/ot-asset-context.md) | Site, zone, role, vendor, firmware, criticality and provenance. |
-| [Non-HTTP finding evidence](docs/finding-aivss-profiles.md) | Task-owned source quotes, digests and finding-page rendering. |
-| [Nmap integration](docs/native-nmap.md) | Dispatch through existing scope/approval controls and runner; reuse XML import. |
-| [AIVSS display](docs/finding-aivss-profiles.md) | Calculator scores and review information on findings; AI-agent assessment deferred. |
+| Change | Added capability | Limits |
+| --- | --- | --- |
+| [IT/OT asset context](docs/ot-asset-context.md) | Site, zone, role, vendor, firmware, criticality and provenance. | **Limits:** new `assessment_context` field only: 512 bytes per text value; source and timestamp required. |
+| [Non-HTTP finding evidence](docs/finding-aivss-profiles.md) | Task-owned source quotes, digests and finding-page rendering. | **Limits:** new activity references only: each quote must match recorded activity from the same task. No quote-length or count limit. |
+| [Scan evidence quality](docs/native-nmap.md#scan-evidence-diagnostics) | Discovery provenance, timeout/coverage diagnostics, evidence-aware summaries and [partial results from timed-out native scans](docs/native-nmap.md#scan-evidence-diagnostics); guidance on negative conclusions appears only with Nmap results. | **Limits:** after a timeout, only completed host groups are kept; hosts in the unfinished group are unknown. Partial XML over the existing 1 MiB output budget is not returned. |
+| [Worker assessment toolkit](Dockerfile.worker) | Adds Nuclei with templates, httpx, subfinder, katana, dalfox, SQLmap and SSH/SMB Python libraries (Paramiko, Impacket) to the isolated worker. | None added. |
+| [Deployment backups](docs/OPS.md#3-backup-and-restore) | `--with-data` also covers named Docker volumes; new `--with-keys` and `--with-skills` archives. | None added. |
+| [AIVSS display](docs/finding-aivss-profiles.md) | Calculator scores and review information on findings; AI-agent assessment deferred. | None added. |
 
 ## New capabilities
 
@@ -59,13 +61,11 @@ original ARTEX, so use the ones above for this version.
 | [OWASP AIVSS adapter](extensions/aivss) | Official calculator for supplied assessment inputs; tool currently disabled. | None added beyond the official calculator. |
 | Validation tooling | Synthetic assessment fixtures and real local network-scan tests. | None added. |
 
-Optional tool/time restrictions and added replay suppression remain off by default; [explicit opt-in details](docs/finding-aivss-profiles.md).
-
 ## Project status
 
-**Not implemented:** live SIEM/EDR connectors, vendor-specific export adapters and PLC/SCADA telemetry collection. These are development gaps, not intentional restrictions.
+**Integration status:** source-specific SIEM/EDR and OT telemetry workflows are not configured in this project. Existing ARTEX file, command/script, HTTP and MCP tools remain available for log access and analysis; a dedicated connector is not necessarily required.
 
-**Validation:** local scan, evidence, scope/approval and optional-control tests; [details](docs/native-nmap.md). Production OT validation remains outstanding.
+**Validation:** [Single local test index](work/test-results/README.md) with timestamped evidence folders (Git-ignored). Production OT validation remains outstanding.
 
 ## Credits and license
 

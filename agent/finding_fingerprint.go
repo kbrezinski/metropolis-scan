@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"net"
 	"net/url"
-	"os"
 	"regexp"
 	"slices"
 	"sort"
@@ -58,37 +57,6 @@ func FindingFingerprint(in db.RecordFindingInput) string {
 	}
 	h := sha256.Sum256([]byte(vulnClass + "\x00" + assetKey + "\x00" + endpointKey))
 	return "fp:" + hex.EncodeToString(h[:16])
-}
-
-// exactActivityReplayFingerprint recognizes only identical source-backed reports with
-// the same task-owned source references. It never applies semantic similarity or
-// changes the existing host/endpoint fingerprint rules.
-func exactActivityReplayFingerprint(in db.RecordFindingInput) string {
-	if in.TaskID <= 0 || len(in.ActivityRefs) == 0 || in.Name == "" || in.Summary == "" || in.Evidence == "" || in.VulnClass == "" {
-		return ""
-	}
-	refs := append([]db.FindingActivityRef(nil), in.ActivityRefs...)
-	sort.Slice(refs, func(i, j int) bool {
-		if refs[i].ActivityID != refs[j].ActivityID {
-			return refs[i].ActivityID < refs[j].ActivityID
-		}
-		if refs[i].Kind != refs[j].Kind {
-			return refs[i].Kind < refs[j].Kind
-		}
-		return refs[i].Quote < refs[j].Quote
-	})
-	assetKey, _ := canonicalFindingAssetKey(in.AssetIDs, "")
-	raw, err := json.Marshal(struct {
-		AssetKey                                 string
-		TaskID                                   int64
-		Class, Name, Severity, Summary, Evidence string
-		Refs                                     []db.FindingActivityRef
-	}{assetKey, in.TaskID, in.VulnClass, in.Name, in.Severity, in.Summary, in.Evidence, refs})
-	if err != nil {
-		return ""
-	}
-	sum := sha256.Sum256(raw)
-	return "replay:" + hex.EncodeToString(sum[:])
 }
 
 func normalizeFingerprintToken(s string) string {
@@ -312,17 +280,9 @@ func (t *ToolSet) fingerprintDuplicate(in db.RecordFindingInput) (findingFingerp
 		return findingFingerprintMatch{}, false
 	}
 	candFP := FindingFingerprint(in)
-	exactReplay := candFP == ""
-	if exactReplay {
-		if os.Getenv("ARTEX_DEDUP_ACTIVITY_REPLAYS") != "true" {
-			return findingFingerprintMatch{}, false
-		}
-		candFP = exactActivityReplayFingerprint(in)
-	}
 	if candFP == "" {
 		return findingFingerprintMatch{}, false
 	}
-
 	nodes, err := t.ts.ListByKindWithSources(db.KindFinding, 500)
 	if err != nil {
 		slog.Warn("[dedup] fingerprint lookup skipped: failed to list findings", "err", err)
@@ -375,13 +335,11 @@ func (t *ToolSet) fingerprintDuplicate(in db.RecordFindingInput) (findingFingerp
 			continue
 		}
 		var payload struct {
-			Severity         string                       `json:"severity"`
-			ActivityEvidence []db.FindingActivityEvidence `json:"activity_evidence"`
-			VulnClass        string                       `json:"vulnclass"`
-			Name             string                       `json:"name"`
-			Summary          string                       `json:"summary"`
-			Status           string                       `json:"status"`
-			Evidence         struct {
+			VulnClass string `json:"vulnclass"`
+			Name      string `json:"name"`
+			Summary   string `json:"summary"`
+			Status    string `json:"status"`
+			Evidence  struct {
 				PoC string `json:"poc"`
 			} `json:"evidence"`
 		}
@@ -398,17 +356,6 @@ func (t *ToolSet) fingerprintDuplicate(in db.RecordFindingInput) (findingFingerp
 			Evidence:  payload.Evidence.PoC,
 			AssetIDs:  m.AssetIDs,
 		})
-		if exactReplay && !n.Inherited && (n.SourceTaskID == 0 || n.SourceTaskID == in.TaskID) {
-			var refs []db.FindingActivityRef
-			for _, evidence := range payload.ActivityEvidence {
-				if evidence.Status != "source_matched" {
-					refs = nil
-					break
-				}
-				refs = append(refs, evidence.FindingActivityRef)
-			}
-			existingFP = exactActivityReplayFingerprint(db.RecordFindingInput{TaskID: in.TaskID, VulnClass: payload.VulnClass, Name: payload.Name, Severity: payload.Severity, Summary: payload.Summary, Evidence: payload.Evidence.PoC, AssetIDs: m.AssetIDs, ActivityRefs: refs})
-		}
 		if existingFP != "" && existingFP == candFP {
 			slog.Info("[dedup] deterministic fingerprint matched existing finding",
 				"finding_id", n.FindingID, "node_id", n.ID, "fingerprint", candFP)

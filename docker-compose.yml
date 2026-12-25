@@ -136,8 +136,6 @@ services:
       # runner is part of this compose file; its token must be set in .env.
       ARTEX_SANDBOX: ${ARTEX_SANDBOX:-required}
       ARTEX_STATEFUL_GUARD: ${ARTEX_STATEFUL_GUARD:-on}
-      ARTEX_ASSESSMENT_PROFILES: ${ARTEX_ASSESSMENT_PROFILES:-false}
-      ARTEX_DEDUP_ACTIVITY_REPLAYS: ${ARTEX_DEDUP_ACTIVITY_REPLAYS:-false}
       # Opt-in tmux-backed interactive PTY sessions inside worker containers (off by default).
       # Note: container isolation, egress proxy, and target gate remain active, but Bash-only
       # argv rules and the built-in "Pipe into a shell" rule do not inspect shell_send input.
@@ -250,6 +248,8 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.worker
+      additional_contexts:
+        artex_toolkit: service:artex
     image: artex-worker:local
     profiles: ["build-only"]
 
@@ -258,6 +258,14 @@ services:
       context: .
       dockerfile: Dockerfile.egress-proxy
     image: artex-egress-proxy:local
+    profiles: ["build-only"]
+
+  # Stock Nmap for the nmap_scan tool: the runner creates one container per scan.
+  artex-nmap:
+    build:
+      context: .
+      dockerfile: Dockerfile.nmap
+    image: artex-nmap:local
     profiles: ["build-only"]
 
 networks:

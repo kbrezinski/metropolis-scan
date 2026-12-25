@@ -36,6 +36,7 @@ const scanMaxItems = 50000
 type scanIngest struct {
 	Events, Ports, Skipped, Oversized, OverCap int
 	Truncated                                  bool
+	NmapQuality                                NmapScanQuality
 	hosts, urls                                map[string]bool
 	Assets                                     []assetInputItem
 	Facts                                      []factItem
@@ -135,9 +136,11 @@ func scanHostOf(s string) string {
 
 type nmapHost struct {
 	Status struct {
-		State string `xml:"state,attr"`
+		State  string `xml:"state,attr"`
+		Reason string `xml:"reason,attr"`
 	} `xml:"status"`
-	Addrs []struct {
+	TimedOut bool `xml:"timedout,attr"`
+	Addrs    []struct {
 		Addr string `xml:"addr,attr"`
 		Type string `xml:"addrtype,attr"`
 	} `xml:"address"`
@@ -198,6 +201,7 @@ func readNmapXML(r io.Reader, s *scanIngest) error {
 			var h nmapHost
 			if err = dec.DecodeElement(&h, &se); err == nil {
 				s.Events++
+				s.NmapQuality.observe(h)
 				s.addNmapHost(h)
 				continue
 			}
@@ -320,6 +324,12 @@ func (s *scanIngest) addNmapHost(h nmapHost) {
 	}
 	s.hosts[ip] = true
 	detail := map[string]any{"ip": ip, "hostnames": h.Names, "os": h.OS}
+	if h.Status.Reason != "" {
+		detail["discovery_reason"] = h.Status.Reason
+	}
+	if h.TimedOut {
+		detail["host_timed_out"] = true
+	}
 	var bound []string
 	for _, n := range h.Names {
 		// Only the name the operator scanned is bound to the IP; a PTR name is
@@ -469,7 +479,11 @@ func (s *scanIngest) addNmapHost(h nmapHost) {
 		summary = fmt.Sprintf("nmap: host %s scan inconclusive (0 open ports; %d filtered%s)", ip, filteredCount, reasonSuffix)
 	} else {
 		s.Assets = append(s.Assets, assetInputItem{Type: "ip", IP: ip, BoundDomains: bound, OpenPorts: open})
-		if closedCount > 0 {
+		if h.TimedOut {
+			s.note("hosts", ip+" (scan incomplete: host timeout; unobserved ports unknown)")
+		} else if len(h.Ports) == 0 && len(h.ExtraPorts) == 0 && h.Status.Reason != "" {
+			s.note("hosts", fmt.Sprintf("%s (discovery up: %s; ports untested)", ip, nmapDiscoveryReason(h.Status.Reason)))
+		} else if closedCount > 0 {
 			s.note("hosts", fmt.Sprintf("%s (%d open ports, %d closed)", ip, len(list), closedCount))
 		} else {
 			s.note("hosts", fmt.Sprintf("%s (%d open ports)", ip, len(list)))
@@ -498,6 +512,11 @@ func (s *scanIngest) addNmapHost(h nmapHost) {
 				summary += fmt.Sprintf(" and %d more", closedCount-len(shownClosed))
 			}
 		}
+	}
+	if h.TimedOut {
+		summary = fmt.Sprintf("nmap: host %s scan incomplete (host timeout; unobserved port states unknown)", ip)
+	} else if len(h.Ports) == 0 && len(h.ExtraPorts) == 0 && h.Status.Reason != "" {
+		summary = fmt.Sprintf("nmap: discovery reports host %s up (%s); port states untested", ip, nmapDiscoveryReason(h.Status.Reason))
 	}
 	detail["ports"] = ports
 	s.fact(summary, detail)
