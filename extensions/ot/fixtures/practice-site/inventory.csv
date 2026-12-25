@@ -1,0 +1,6 @@
+asset_id,name,zone,role,vendor,model,firmware,ip,owner,notes
+PLC-01,Pump station controller,Control,PLC,Schneider Electric,Modicon M340 BMXP342020,3.20,LAB_TARGET,Operations,Also gateway for DNP3 and OPC UA in this simulation
+HMI-01,Control room HMI,Supervisory,HMI,Inductive Automation,Ignition,8.1.10,192.0.2.20,Operations,Shared operator terminal
+HIST-01,Historian,Supervisory,Server,,Windows Server 2012 R2,,192.0.2.21,IT,
+EWS-01,Engineering workstation,Supervisory,Workstation,,Windows 10 22H2,,192.0.2.22,Engineering,Dual network cards: office and control
+FW-01,Plant firewall,Boundary,Firewall,,,unknown,192.0.2.1,IT,Model not recorded

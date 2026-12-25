@@ -446,6 +446,7 @@ var builtinSkillVisibility = map[string][]string{
 	"android-surface": {"pentest", "worker"},
 	"android-device":  {"pentest", "worker"},
 	"greybox-source":  {"pentest", "worker"},
+	"ot-assessment":   {"pentest", "worker"},
 }
 
 // seedBuiltinSkillVisibility binds the shipped built-in skills to their default

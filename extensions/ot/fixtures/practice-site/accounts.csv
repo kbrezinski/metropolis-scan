@@ -1,0 +1,5 @@
+system,account,person,role,enabled,mfa,last_login,password_last_set
+HMI-01,operator,shared,Operator,yes,no,2026-12-20,2019-05-01
+HMI-01,admin,built-in,Administrator,yes,no,2026-11-02,never
+EWS-01,vendor1,Integrator (contract ended 2024),Administrator,yes,no,2024-02-10,2022-08-15
+EWS-01,engineer.a,Named engineer,Administrator,yes,yes,2026-12-22,2026-10-01

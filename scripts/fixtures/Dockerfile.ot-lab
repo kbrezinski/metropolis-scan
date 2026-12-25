@@ -1,0 +1,7 @@
+# Disposable simulated controller for a local lab; never deploy it.
+FROM python:3.10-slim-bookworm
+RUN pip install --no-cache-dir pymodbus==3.6.9 asyncua==1.1.5 dnp3-python==0.2.3b3
+COPY scripts/fixtures/ot-lab.py /ot-lab.py
+USER 10001
+ENV HOME=/tmp PYTHONUNBUFFERED=1
+CMD ["python", "/ot-lab.py"]

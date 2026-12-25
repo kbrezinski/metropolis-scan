@@ -12,7 +12,7 @@
 [![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)](INSTALL.md)
 
 Metropolis Scan is a modified version of ARTEX, a self-hosted, LLM-driven
-security testing platform. It adds industrial asset context, native Nmap scanning,
+security testing platform. It adds an OT assessment playbook, industrial asset context, native Nmap scanning,
 evidence for findings that have no HTTP traffic, and OWASP AIVSS scoring. Existing
 ARTEX capabilities remain available.
 
@@ -57,6 +57,9 @@ original ARTEX, so use the ones above for this version.
 | Addition | Capability | Limits |
 | --- | --- | --- |
 | [Native Nmap scanner](docs/native-nmap.md) | Native options, NSE, IPv4/IPv6, discovery, scan modes and task-local input/output files. | **Limits:** approved network scope, isolated Docker interfaces/filesystem, and existing runner execution/output and host-size budgets. |
+| [OT assessment playbook](docs/ot-assessment.md) | Safe order of work, OT protocol table, 20-area coverage report mapped to NIST, IEC 62443, CIS, SANS and OWASP, and an "OT audit" task template. | **Limits:** the no-write rule is an instruction to the agent, not a technical block. |
+| [OT device checks](docs/ot-assessment.md#device-checks) | Gentle Modbus, DNP3 and OPC UA identification for Nmap. | **Limits:** one Modbus unit ID per run; five default DNP3 addresses unless set; OPC UA endpoint lists up to 1 MiB. Tested on simulators only. |
+| [OT advisory lookup](docs/ot-assessment.md#advisory-lookup) | Offline match of vendor, model and firmware to more than 4,000 CISA ICS advisories. | **Limits:** dated snapshot, refreshed manually; unclear versions are marked for review. |
 | [Offline IT/OT importer](extensions/ot/README.md) | Imports normalized observations and inventory. | None added. |
 | [OWASP AIVSS adapter](extensions/aivss) | Official calculator for supplied assessment inputs; tool currently disabled. | None added beyond the official calculator. |
 | Validation tooling | Synthetic assessment fixtures and real local network-scan tests. | None added. |

@@ -1,0 +1,5 @@
+order,name,source,destination,service,action,logging,last_reviewed
+10,Vendor remote support,any,192.0.2.22,tcp/3389,allow,no,2021-03-02
+20,Historian to office,192.0.2.21,198.51.100.0/24,tcp/1433,allow,yes,2025-06-11
+30,Office to control temp,198.51.100.0/24,192.0.2.0/24,any,allow,no,never
+40,Default,any,any,any,deny,yes,2025-06-11

@@ -1,0 +1,4 @@
+2026-12-18T02:11:09Z EWS-01 LOGIN success user=vendor1 source=203.0.113.44 via=RDP
+2026-12-18T02:19:40Z PLC-01 PROGRAM_CHANGE source=EWS-01 user=vendor1 change_ticket=none
+2026-12-18T02:21:03Z HMI-01 ALARM_LIMIT_CHANGE tag=WetWellHigh old=3.2 new=9.9 user=operator
+2026-12-18T02:25:55Z EWS-01 LOGOFF user=vendor1

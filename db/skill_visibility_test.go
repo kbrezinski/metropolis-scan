@@ -193,6 +193,10 @@ func TestBuiltinSkillVisibilityIncludesGreyboxSource(t *testing.T) {
 	}
 }
 
+func TestOTAssessmentSkillVisibilitySeedAndToggleOff(t *testing.T) {
+	testSkillVisibilitySeedAndToggleOff(t, "ot-assessment")
+}
+
 func TestGreyboxSourceSkillVisibilitySeedAndToggleOff(t *testing.T) {
 	testSkillVisibilitySeedAndToggleOff(t, "greybox-source")
 }

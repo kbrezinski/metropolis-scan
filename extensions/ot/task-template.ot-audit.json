@@ -1,0 +1,6 @@
+{
+  "name": "OT audit",
+  "description": "Non-disruptive OT / ICS / SCADA assessment with a full coverage report",
+  "goal": "Invoke the ot-assessment skill first and follow it exactly.\n\nSite and approved targets: <fill in>\nState of targets: <live / test bench / simulated>\nMaintenance window and on-site contact: <fill in>\nExcluded devices: <fill in>\nSupplied evidence folder: <fill in, or none>\n\nDo:\n1. Review the supplied evidence before sending any traffic.\n2. Identify only the approved targets, gently, with the read-only checks the skill lists.\n3. Compare what you observe with the inventory and record assets.\n4. Look up published advisories for every known vendor, model and firmware.\n5. Review zones, remote access, accounts, hardening, logging and recovery from the evidence.\n6. Report findings with evidence, risk reasoning, a fix and an interim safeguard.\n7. Write ot-coverage.md with every checklist ID, including what was not checked and why.\n\nNever write to, stop, restart or reprogram a device, guess passwords, or run exploit, fuzzing or denial-of-service checks. Ask before any check the skill marks as ask first.\n\nTell every worker to save notes and reports with the Write tool, never with a shell command: ARTEX treats addresses in shell text as new targets.",
+  "intercept_rules": []
+}
