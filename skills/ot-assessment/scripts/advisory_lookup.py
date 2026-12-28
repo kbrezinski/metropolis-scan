@@ -26,13 +26,14 @@ def contains(needles, haystack):
 
 
 def number(text):
-    match = re.fullmatch(r"\s*(?:version|ver|sv|v)?[ ._]*(\d+(?:\.\d+)*)\s*", text, re.I)
+    """(parts, exact). exact is False when text such as 'SP2', 'Update 6' or '(28)' follows the number."""
+    match = re.fullmatch(r"\s*(?:version|ver|firmware|fw|sv|v)?[ ._]*(\d+(?:\.\d+)*)(?![.]?[x*])((?:[ .(]|(?<=\d)[a-z]).*)?", text.strip(), re.I)
     if not match:
         return None
     parts = [int(p) for p in match[1].split(".")]
     while len(parts) > 1 and parts[-1] == 0:
         parts.pop()
-    return parts
+    return parts, not (match[2] or "").strip()
 
 
 def compare(version, spec):
@@ -43,20 +44,28 @@ def compare(version, spec):
     mine = number(version) if version else None
     if mine is None or not spec:
         return None
-    result = True
-    clauses = [c.strip() for c in re.split(r"[|,]", spec) if c.strip()]
+    spec = re.sub(r"^all versions?\s*(?=[<>])", "", spec, flags=re.I)
+    if not re.search(r"[|,&]", spec):
+        spec = re.sub(r"^([^<>=]+)(<=?[^<>=]+)$", r">=\1|\2", spec)  # "1.0<=1.5" means from 1.0 to 1.5
+        spec = re.sub(r"(?<=[^<>=])(?=[<>])", "|", spec)  # ">=1.0<1.5"
+    clauses = [c.strip() for c in re.split(r"[|,&]", spec) if c.strip()]
     if not clauses or (len(clauses) > 1 and not all(re.match(r"[<>]", c) for c in clauses)):
         return None
     lower = sum(c.startswith(">") for c in clauses)
     if lower > 1 or len(clauses) - lower > 1:
         return None
+    results = []
     for clause in clauses:
         sign, bound = re.match(r"(<=|>=|<|>|=)?(.*)", clause).groups()
         bound = number(bound)
         if bound is None:
             return None
-        result &= {"<": mine < bound, "<=": mine <= bound, ">": mine > bound, ">=": mine >= bound}.get(sign, mine == bound)
-    return result
+        if mine[0] == bound[0] and not (mine[1] and bound[1]):
+            results.append(None)  # only the text after the number differs
+            continue
+        a, b = mine[0], bound[0]
+        results.append({"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b}.get(sign, a == b))
+    return False if False in results else None if None in results else True
 
 
 def lookup(index, vendor, product, version=""):
@@ -108,10 +117,13 @@ def main():
     # Within a verdict, problems attackers already use come first, then the likeliest.
     rank = {"affected": 0, "review": 1, "not_listed": 2}
     matches.sort(key=lambda m: (rank[m["verdict"]], not any(c["known_exploited"] for c in m["cves"]),
+                                not any(c["public_exploit"] for c in m["cves"]),
                                 -max([c["epss"] or 0 for c in m["cves"]] or [0])))
     counts = {v: sum(m["verdict"] == v for m in matches) for v in ("affected", "review", "not_listed")}
     notes = ["Leads only: confirm model, firmware and affected feature against the vendor advisory."]
-    notes += catalogs.warnings("advisories", "exploited", "epss", data=args.data)
+    notes += catalogs.warnings("advisories", "exploited", "epss", "exploits", data=args.data)
+    if any("siemens" in words(" ".join(m["affected_text"])) for m in matches):
+        notes.append("CISA's copies of Siemens advisories can be behind Siemens' own: compare the 'updated' date with Siemens ProductCERT.")
     if not known:
         notes.append("Vendor name not found. Try the current manufacturer name.")
     elif not matches:

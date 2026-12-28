@@ -2,7 +2,7 @@
 """Look up the offline catalogues.
 
   catalogs.py status                          age of every catalogue
-  catalogs.py cve CVE-2013-0664 [CVE-...]     known exploitation and EPSS score
+  catalogs.py cve CVE-2013-0664 [CVE-...]     known exploitation, public exploits and EPSS score
   catalogs.py eol "Windows Server" 2012       support end dates
   catalogs.py attack T0843 | attack "program" MITRE ATT&CK for ICS techniques
 """
@@ -15,7 +15,9 @@ from pathlib import Path
 
 DATA = Path(__file__).resolve().parents[1] / "data"
 FILES = {"advisories": "ics-advisories.json.gz", "exploited": "exploited.json.gz", "epss": "epss.json.gz",
-         "end_of_life": "end-of-life.json.gz", "attack_ics": "attack-ics.json.gz"}
+         "end_of_life": "end-of-life.json.gz", "attack_ics": "attack-ics.json.gz",
+         "exploits": "exploits.json.gz", "nvd": "nvd.sqlite",
+         "mac_vendors": "mac-vendors.json.gz"}
 STALE_DAYS = 30
 
 
@@ -52,12 +54,13 @@ def warnings(*names, data=DATA):
 
 
 def priority(cves, data=DATA):
-    """Known exploitation and EPSS for each CVE. None means the catalogue is missing."""
-    kev, epss = load("exploited", data), load("epss", data)
+    """Known exploitation, public exploit code and EPSS for each CVE. None means the catalogue is missing."""
+    kev, epss, public = load("exploited", data), load("epss", data), load("exploits", data)
     result = {}
     for cve in cves:
         score = epss["cves"].get(cve) if epss else None
         result[cve] = {"known_exploited": None if kev is None else kev["cves"].get(cve, False),
+                       "public_exploit": None if public is None else public["cves"].get(cve, False),
                        "epss": score and score[0], "epss_percentile": score and score[1]}
     return result
 
@@ -107,7 +110,7 @@ def main():
             out[name] = {"in_use": entry.get(installed) or "copy built into the image", "latest_seen": entry.get("version"),
                          "last_checked": entry.get("last_success"), "last_error": entry.get("error")}
     elif args.command == "cve":
-        out = {"notes": warnings("exploited", "epss", data=args.data) +
+        out = {"notes": warnings("exploited", "epss", "exploits", data=args.data) +
                ["known_exploited false means not on CISA's list, not that it is unexploited."],
                "cves": priority([c.upper() for c in args.cves], args.data)}
     elif args.command == "eol":

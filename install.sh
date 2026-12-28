@@ -369,11 +369,15 @@ install_docker(){
   use_desktop_overlay_on_windows
   info "building the panel and the sandbox images from this checkout..."
   "${COMPOSE_CMD[@]}" build artex artex-runner
-  "${COMPOSE_CMD[@]}" --profile build-only build artex-worker artex-egress-proxy artex-nmap
+  "${COMPOSE_CMD[@]}" --profile build-only build artex-worker artex-egress-proxy
+  . scripts/newest-nmap.sh
+  build_newest_nmap
   info "starting..."
+  "${COMPOSE_CMD[@]}" build catalog-updater
   "${COMPOSE_CMD[@]}" up -d
   ok "started → http://localhost:8787"
   info "view logs: ${COMPOSE_CMD[*]} logs -f artex"
+  info "vulnerability catalogues are downloading in the background: ${COMPOSE_CMD[*]} logs -f catalog-updater"
 }
 
 # ── 2) Local build & run ──────────────────────────────

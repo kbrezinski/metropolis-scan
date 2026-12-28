@@ -138,6 +138,7 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 - `extensions/ot/README.md`
 - `extensions/ot/backend-test-results.jsonl`
 - `extensions/ot/build_advisory_index.py`
+- `extensions/ot/build_nvd_index.py`
 - `extensions/ot/custom-tool.configuration-import.json`
 - `extensions/ot/engagement-profile.example.json`
 - `extensions/ot/fixtures/configuration-observations.json`
@@ -172,6 +173,7 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 - `scripts/fixtures/credentialed-it-server.py`
 - `scripts/fixtures/nmap-image-test.sh`
 - `scripts/fixtures/ot-lab.py`
+- `scripts/newest-nmap.sh`
 - `scripts/nmap-entrypoint.py`
 - `scripts/nmap-signing-key.asc`
 - `scripts/nuclei-wrapper.sh`
@@ -189,4 +191,6 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 - `skills/ot-assessment/references/protocols.md`
 - `skills/ot-assessment/scripts/advisory_lookup.py`
 - `skills/ot-assessment/scripts/catalogs.py`
+- `skills/ot-assessment/scripts/nvd_lookup.py`
+- `skills/ot-assessment/scripts/traffic_inventory.py`
 - `web/src/components/finding-evidence-view.test.mjs`

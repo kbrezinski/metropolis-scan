@@ -24,10 +24,13 @@ import sys
 import tarfile
 import tempfile
 import time
+import urllib.error
 import urllib.request
+import zlib
 from pathlib import Path
 
 import build_advisory_index as advisories
+import build_nvd_index as nvd
 
 AGENT = "metropolis-scan-catalogs"
 RETRY = dt.timedelta(hours=6)
@@ -96,6 +99,75 @@ def get_attack(folder):
     return {"techniques": sorted(techniques.values(), key=lambda t: t["id"])}, len(techniques), collection["modified"][:10], collection["x_mitre_version"]
 
 
+def get_exploits(folder):
+    """Which CVEs have public exploit code. Only names and numbers are kept, never the code."""
+    found = {}
+    modules = json.loads(fetch("https://raw.githubusercontent.com/rapid7/metasploit-framework/master/db/modules_metadata_base.json"))
+    for module in modules.values():
+        for reference in module.get("references", []):
+            if re.fullmatch(r"CVE-\d{4}-\d{4,}", reference):
+                found.setdefault(reference, {}).setdefault("metasploit", []).append(module["fullname"])
+    newest = ""
+    for row in csv.DictReader(io.StringIO(fetch("https://gitlab.com/exploit-database/exploitdb/-/raw/main/files_exploits.csv").decode("utf-8", "replace"))):
+        newest = max(newest, row["date_added"])
+        for cve in set(re.findall(r"CVE-\d{4}-\d{4,}", row["codes"])):
+            found.setdefault(cve, {}).setdefault("exploitdb", []).append(row["id"])
+    return {"cves": found}, len(found), newest, f"{len(modules)} Metasploit modules"
+
+
+def get_macs(folder):
+    """Maker of a network card from its address, for traffic recordings."""
+    makers = {}
+    for path in ("oui/oui.csv", "oui28/mam.csv", "oui36/oui36.csv"):
+        for row in csv.DictReader(io.StringIO(fetch(f"https://standards-oui.ieee.org/{path}").decode("utf-8", "replace"))):
+            makers[row["Assignment"].lower()] = row["Organization Name"].strip()
+    return {"makers": makers}, len(makers), now().date().isoformat(), "IEEE"
+
+
+def nvd_feed(name):
+    """A feed and its checksum file are published separately, so allow for one replacement in between."""
+    base = f"https://nvd.nist.gov/feeds/json/cve/2.0/nvdcve-2.0-{name}"
+    for attempt in range(3):
+        expected = re.search(r"sha256:([0-9A-F]{64})", fetch(base + ".meta").decode())[1].lower()
+        packed, digest, unzip = fetch(base + ".json.gz"), hashlib.sha256(), zlib.decompressobj(31)
+        for offset in range(0, len(packed), 1 << 20):
+            digest.update(unzip.decompress(packed[offset:offset + (1 << 20)]))
+        if digest.hexdigest() == expected:
+            return packed
+        time.sleep(20)
+    raise ValueError(f"NVD {name} does not match its checksum")
+
+
+def get_nvd(folder):
+    """First run downloads every year. Later runs apply NVD's list of the last eight days of changes."""
+    target, building = folder / "nvd.sqlite", folder / ".nvd.sqlite.tmp"
+    building.unlink(missing_ok=True)
+    last = load_status(folder).get("nvd", {}).get("last_success")
+    recent = target.exists() and last and now() - dt.datetime.fromisoformat(last) < dt.timedelta(days=7, hours=12) and nvd.current(target)
+    try:
+        if recent:
+            shutil.copyfile(target, building)
+        database = nvd.open_index(building, not recent)
+        try:
+            known = nvd.products(database)
+            for name in ["modified"] if recent else [*range(2002, now().year + 1)]:
+                try:
+                    packed = nvd_feed(name)
+                except urllib.error.HTTPError as error:
+                    if error.code == 404 and name == now().year:
+                        continue  # a new year's file appears a few days into January
+                    raise
+                nvd.add(database, packed, known, bool(recent))
+                print(f"nvd: loaded {name}", flush=True)
+            count = nvd.finish(database)
+        finally:
+            database.close()
+    except BaseException:
+        building.unlink(missing_ok=True)
+        raise
+    return building, count, now().date().isoformat(), "changes only" if recent else "full copy"
+
+
 def templates_root(folder):
     """Hidden folder beside the skills: workers can read it, the Skills page does not list it."""
     return folder.parents[2] / ".catalogs" / "nuclei-templates"
@@ -156,6 +228,9 @@ CATALOGS = {
     "epss": ("epss.json.gz", get_epss, 300000, "https://www.first.org/epss/"),
     "end_of_life": ("end-of-life.json.gz", get_eol, 400, "https://endoflife.date"),
     "attack_ics": ("attack-ics.json.gz", get_attack, 70, "https://attack.mitre.org/matrices/ics/"),
+    "exploits": ("exploits.json.gz", get_exploits, 20000, "https://github.com/rapid7/metasploit-framework and https://gitlab.com/exploit-database/exploitdb"),
+    "mac_vendors": ("mac-vendors.json.gz", get_macs, 40000, "https://standards-oui.ieee.org"),
+    "nvd": ("nvd.sqlite", get_nvd, 250000, "https://nvd.nist.gov"),
     "nuclei_templates": (None, get_nuclei, 10000, "https://github.com/projectdiscovery/nuclei-templates"),
     "nmap": (None, get_nmap, 1, "https://nmap.org/dist/"),
 }
@@ -200,7 +275,10 @@ def refresh(folder, names):
                 raise ValueError(f"only {count} records; expected at least {floor}")
             if through < entry.get("data_through", ""):
                 raise ValueError(f"older than the current copy ({through})")
-            if isinstance(data, Path):
+            if isinstance(data, Path) and file:
+                os.chmod(data, 0o644)
+                os.replace(data, folder / file)
+            elif isinstance(data, Path):
                 use_templates(data)
             elif not isinstance(data, dict):
                 raise ValueError("unexpected format")
@@ -258,7 +336,7 @@ def main():
                   f"last_success={entry.get('last_success', 'never')} error={entry.get('error') or 'none'}")
         return 0
     if not args.output.parent.parent.is_dir():
-        print(f"ot-assessment skill not found at {args.output.parent.parent}; install it first", flush=True)
+        print(f"ot-assessment skill not found at {args.output.parent.parent}; " + ("waiting for it" if args.loop else "install it first"), flush=True)
         if not args.loop:
             return 1
     if not args.loop:
@@ -267,12 +345,14 @@ def main():
     days = float(os.environ.get("CATALOG_UPDATE_DAYS") or 7)
     print(f"automatic updates every {days:g} days" if days > 0 else "automatic updates are off", flush=True)
     while True:
-        if days > 0 and args.output.parent.parent.is_dir():
+        # On a first start ARTEX may still be filling the skills folder.
+        installed = args.output.parent.parent.is_dir()
+        if days > 0 and installed:
             args.output.mkdir(parents=True, exist_ok=True)
             names = due(args.output, days)
             if names:
                 refresh(args.output, names)
-        time.sleep(3600)
+        time.sleep(3600 if installed else 10)
 
 
 if __name__ == "__main__":

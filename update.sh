@@ -234,6 +234,21 @@ detect_compose(){
   return 1
 }
 
+# refresh_skills copies the skills Metropolis maintains into a named skills volume (Docker
+# Desktop overlay), which Docker fills only once. A bind-mounted ./skills is already current.
+# Files edited in the panel are replaced; the previous copy stays in skills/.previous.
+METROPOLIS_SKILLS=(ot-assessment nuclei-scan)
+refresh_skills(){
+  "${COMPOSE_CMD[@]}" config --volumes 2>/dev/null | tr -d '\r' | grep -qx skills || return 0
+  "${COMPOSE_CMD[@]}" exec -T artex sh -c '
+    cd /app/skills && rm -rf .previous && mkdir .previous || exit 1
+    for skill in "$@"; do [ ! -d "$skill" ] || tar --exclude="$skill/data" -cf - "$skill" | tar -xf - -C .previous || exit 1; done
+  ' sh "${METROPOLIS_SKILLS[@]}"
+  tar --exclude=ot-assessment/data/live -C skills -cf - "${METROPOLIS_SKILLS[@]}" \
+    | "${COMPOSE_CMD[@]}" exec -T artex sh -c 'tar --no-same-owner -xf - -C /app/skills'
+  ok "skills refreshed: ${METROPOLIS_SKILLS[*]} (previous copy in skills/.previous)"
+}
+
 # ── (1) Docker update ───────────────────────────────
 update_docker(){
   command -v docker >/dev/null 2>&1 \
@@ -254,9 +269,13 @@ update_docker(){
   # runner creates one container of each per task.
   info "Building the panel and the sandbox images from this checkout…"
   "${COMPOSE_CMD[@]}" build artex artex-runner
-  "${COMPOSE_CMD[@]}" --profile build-only build artex-worker artex-egress-proxy artex-nmap
+  "${COMPOSE_CMD[@]}" --profile build-only build artex-worker artex-egress-proxy
+  . scripts/newest-nmap.sh
+  build_newest_nmap
   info "Recreating artex and artex-runner (schema migrates automatically on restart)…"
   "${COMPOSE_CMD[@]}" up -d artex artex-runner
+  "${COMPOSE_CMD[@]}" up -d --build catalog-updater
+  refresh_skills
   ok "Update complete → http://localhost:8787"
   info "View logs: ${COMPOSE_CMD[*]} logs -f artex"
   info "Clean up old images (optional): docker image prune -f"

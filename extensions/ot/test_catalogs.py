@@ -1,6 +1,7 @@
 """Offline tests for the catalogue updater and lookups."""
 import contextlib
 import datetime as dt
+import gzip
 import hashlib
 import io
 import json
@@ -13,7 +14,10 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "extensions/ot"), str(ROOT / "skills/ot-assessment/scripts")]
+import build_nvd_index as nvd
 import catalogs
+import nvd_lookup
+import traffic_inventory as traffic
 import update_catalogs as up
 
 LATER = "2026-12-20"
@@ -108,7 +112,7 @@ class Updates(unittest.TestCase):
     def test_nuclei_templates_switch_only_when_checked(self):
         root = up.templates_root(self.live)
         self.assertEqual(root, self.data.parents[1] / ".catalogs/nuclei-templates")
-        entry = ("x", up.get_nuclei, 10, "t")
+        entry = (None, up.get_nuclei, 10, "t")
         steps = [("v1.0.0", 20, False, True, "v1.0.0"), ("v1.0.1", 20, True, False, "v1.0.0"),  # bad checksum
                  ("v1.0.1", 5, False, False, "v1.0.0"),  # this Nuclei loads too few
                  ("v1.0.1", 20, False, True, "v1.0.1"), ("v1.0.2", 20, False, True, "v1.0.2")]
@@ -125,6 +129,106 @@ class Updates(unittest.TestCase):
             with mock.patch.object(up, "fetch", lambda url: page), mock.patch.dict("os.environ", NMAP_VERSION=installed):
                 data, _, _, latest = up.get_nmap(self.live)
             self.assertIn(text, up.notice("nmap", dict(data, version=latest)))
+
+
+def cve(ident, product, status="Analyzed", listed="*", affected=None, **bounds):
+    cpe = f"cpe:2.3:a:{product}:{listed}:*:*:*:*:*:*:*"
+    entry = {"id": ident, "published": "2021-10-05T00:00:00", "vulnStatus": status, "descriptions": [{"lang": "en", "value": "Text ] , { \u00e9"}],
+             "metrics": {"cvssMetricV31": [{"type": "Primary", "cvssData": {"version": "3.1", "baseScore": 9.8}}]}}
+    if affected:
+        entry["affected"] = [{"affectedData": affected}]
+    else:
+        entry["configurations"] = [{"nodes": [{"cpeMatch": [{"vulnerable": True, "criteria": cpe, **bounds}]}]}]
+    return {"cve": entry}
+
+
+def feed(*entries):
+    return gzip.compress(json.dumps({"format": "NVD_CVE", "vulnerabilities": list(entries)}).encode())
+
+
+class Nvd(unittest.TestCase):
+    setUp = Updates.setUp
+
+    FEEDS = {2002: feed(cve("CVE-2021-0001", "apache:http_server", versionStartIncluding="2.4.0", versionEndExcluding="2.4.50"),
+                        cve("CVE-2021-0002", "microsoft:windows_server_2012", listed="r2"), cve("CVE-2021-0003", "x:gone", status="Rejected"),
+                        cve("CVE-2021-0004", "", affected=[{"vendor": "Acme", "product": "Historian", "versions": [
+                            {"version": "0", "lessThan": "7.2", "status": "affected"}, {"version": "8", "status": "unaffected"}]}])),
+             2017: feed({"cve": {**cve("CVE-2017-0144", "x")["cve"], "configurations": [{"operator": "AND", "nodes": [
+                 {"cpeMatch": [{"vulnerable": True, "criteria": "cpe:2.3:a:microsoft:server_message_block:1.0:*:*:*:*:*:*:*"}]},
+                 {"cpeMatch": [{"vulnerable": False, "criteria": "cpe:2.3:o:microsoft:windows_7:-:sp1:*:*:*:*:*:*"},
+                               {"vulnerable": False, "criteria": "cpe:2.3:o:other:system:-:*:*:*:*:*:*:*"}]}]}]}}),
+             "modified": feed(cve("CVE-2021-0001", "apache:http_server", versionStartIncluding="2.4.0", versionEndExcluding="2.4.40"),
+                              cve("CVE-2026-0009", "apache:http_server", listed="2.4.60"))}
+
+    def refresh(self, feeds):
+        used = []
+
+        def get(name):
+            used.append(name)
+            return feeds.get(name) or feed()
+        with mock.patch.dict(up.CATALOGS, {"nvd": ("nvd.sqlite", up.get_nvd, 1, "t")}, clear=True), mock.patch.object(up, "nvd_feed", get), \
+                contextlib.redirect_stdout(io.StringIO()):
+            return up.refresh(self.live, up.CATALOGS), used
+
+    def verdict(self, vendor, product, version):
+        database = nvd.sqlite3.connect(self.live / "nvd.sqlite")
+        with contextlib.closing(database):
+            return {r["id"]: r["verdict"] for r in nvd_lookup.lookup(database, vendor, product, version)[0].values()}
+
+    def test_full_copy_then_changes_only(self):
+        self.assertEqual((True, 2002), (lambda r: (r[0], r[1][0]))(self.refresh(self.FEEDS)))
+        self.assertEqual({"CVE-2021-0001": "affected"}, self.verdict("apache", "http server", "2.4.49"))
+        self.assertEqual({"CVE-2021-0001": "not_listed"}, self.verdict("apache", "http server", "2.4.50"))
+        self.assertEqual({"CVE-2021-0001": "review"}, self.verdict("apache", "http server", ""))
+        self.assertEqual({"CVE-2021-0002": "affected"}, self.verdict("microsoft", "windows server", "2012 R2"))
+        self.assertEqual({"CVE-2021-0004": "affected"}, self.verdict("acme", "historian", "7.1"))
+        self.assertEqual({}, self.verdict("x", "gone", "1"))
+        self.assertEqual({"CVE-2017-0144": "affected"}, self.verdict("microsoft", "Windows 7", ""))
+        self.assertEqual({"CVE-2017-0144": "review"}, self.verdict("microsoft", "Windows 7", "6.1"))
+        self.assertEqual({}, self.verdict("other", "system", ""))
+        self.assertEqual((True, ["modified"]), self.refresh(self.FEEDS))
+        self.assertEqual({"CVE-2021-0001": "not_listed", "CVE-2026-0009": "not_listed"}, self.verdict("apache", "http server", "2.4.49"))
+
+    def test_cut_off_feed_keeps_the_good_copy(self):
+        self.assertTrue(self.refresh(self.FEEDS)[0])
+        cut = gzip.compress(gzip.decompress(self.FEEDS["modified"])[:-3])
+        self.assertFalse(self.refresh({"modified": cut})[0])
+        self.assertEqual({"CVE-2021-0001": "affected"}, self.verdict("apache", "http server", "2.4.49"))
+        self.assertEqual([], list(self.live.glob(".nvd*")))
+
+
+class FirstStart(unittest.TestCase):
+    def test_waits_for_the_skill_then_downloads_at_once(self):
+        with tempfile.TemporaryDirectory() as folder:
+            live = Path(folder) / "ot-assessment/data/live"
+            waits = []
+
+            def sleep(seconds):
+                waits.append(seconds)
+                if len(waits) == 1:
+                    live.parent.mkdir(parents=True)
+                else:
+                    raise KeyboardInterrupt
+            with mock.patch.object(sys, "argv", ["x", "--loop", "--output", str(live)]), mock.patch.object(up, "refresh") as refresh, \
+                    mock.patch.object(up.time, "sleep", sleep), contextlib.redirect_stdout(io.StringIO()), self.assertRaises(KeyboardInterrupt):
+                up.main()
+            self.assertEqual(([10, 3600], 1), (waits, refresh.call_count))
+
+
+class Traffic(unittest.TestCase):
+    def actions(self, to_server=True, **fields):
+        row = {name: "" for name in traffic.FIELDS} | {k.replace("__", "."): v for k, v in fields.items()}
+        return [a for _, a in traffic.commands(row, to_server)]
+
+    def test_commands(self):
+        self.assertEqual(["write registers"], self.actions(modbus__func_code="16"))
+        self.assertEqual([], self.actions(False, modbus__func_code="16"))
+        self.assertEqual([], self.actions(modbus__func_code="3"))
+        self.assertEqual(["cold restart"], self.actions(dnp3__al__func="13"))
+        self.assertEqual(["stop controller"], self.actions(s7comm__header__rosctr="1", s7comm__param__func="0x29"))
+        # The same EtherNet/IP code writes a tag or closes a connection, depending on the object addressed.
+        self.assertEqual(["read-modify-write tag"], self.actions(cip__service="0x0a\x1f0x4e", cip__class="0x02"))
+        self.assertEqual([], self.actions(cip__service="0x4e", cip__class="0x06"))
 
 
 if __name__ == "__main__":

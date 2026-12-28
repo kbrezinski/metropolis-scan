@@ -26,7 +26,7 @@ RUN chmod 0555 /usr/local/bin/artex-native-nmap
 
 # The image is only produced if the OT checks still identify a simulated controller without
 # writing to it. The DNP3 simulator has no arm64 package, so arm64 builds skip this.
-FROM python:3.10-slim-bookworm AS test
+FROM python:3.10-slim-bookworm@sha256:5be5aaecb962a41567bc8041f1e9e3432cb085b037fe057f9a562630b2e4b370 AS test
 ARG TARGETARCH
 RUN if [ "$TARGETARCH" = amd64 ]; then pip install --no-cache-dir pymodbus==3.6.9 asyncua==1.1.5 dnp3-python==0.2.3b3; fi
 RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 && rm -rf /var/lib/apt/lists/*

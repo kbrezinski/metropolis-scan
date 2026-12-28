@@ -30,12 +30,12 @@ API key for exploration.
 ```bash
 git clone https://github.com/kbrezinski/metropolis-scan.git
 cd metropolis-scan
-cp .env.example .env    # set POSTGRES_PASSWORD and ARTEX_RUNNER_TOKEN
-docker compose build artex artex-runner
-docker compose --profile build-only build artex-worker artex-egress-proxy artex-nmap
-docker compose up -d
+./install.sh            # press Enter at each question; on Windows use Git Bash
 docker compose logs artex | grep "Setup token"
 ```
+
+The first build takes a while. Vulnerability catalogues then download in the background and refresh weekly.
+`./update.sh` updates an existing installation, including Nmap.
 
 Open <http://localhost:8787> and enter the setup token. The [install guide](INSTALL.md)
 covers Windows, other setups and troubleshooting; its clone commands fetch the
@@ -59,8 +59,10 @@ original ARTEX, so use the ones above for this version.
 | [Native Nmap scanner](docs/native-nmap.md) | Native options, NSE, IPv4/IPv6, discovery, scan modes and task-local input/output files. | **Limits:** approved network scope, isolated Docker interfaces/filesystem, and existing runner execution/output and host-size budgets. |
 | [OT assessment playbook](docs/ot-assessment.md) | Safe order of work, OT protocol table, 20-area coverage report mapped to NIST, IEC 62443, CIS, SANS and OWASP, and an "OT audit" task template. | **Limits:** the no-write rule is an instruction to the agent, not a technical block. |
 | [OT device checks](docs/ot-assessment.md#device-checks) | Gentle Modbus, DNP3 and OPC UA identification for Nmap. | **Limits:** one Modbus unit ID per run; five default DNP3 addresses unless set; OPC UA endpoint lists up to 1 MiB. Tested on simulators only. |
-| [OT advisory lookup](docs/ot-assessment.md#advisory-lookup) | Offline match of vendor, model and firmware to more than 4,000 CISA ICS advisories. | **Limits:** unclear versions are marked for review. |
-| [Automatic catalogue updates](docs/ot-assessment.md#catalogues-and-automatic-updates) | Weekly refresh of Nuclei templates, CISA advisories and known exploited vulnerabilities, EPSS, end-of-life dates and MITRE ATT&CK for ICS; reports new Nmap releases. | **Limits:** needs outbound HTTPS; a download over 20% smaller than the last is rejected; no controller end-of-life dates; Nmap and the Nuclei program need an image rebuild. |
+| [OT advisory lookup](docs/ot-assessment.md#advisory-lookup) | Offline match of vendor, model and firmware to more than 4,000 CISA ICS advisories. | **Limits:** unclear versions are marked for review; manufacturers' own advisories are checked during the audit, not downloaded. |
+| [IT vulnerability lookup](docs/ot-assessment.md#it-vulnerability-lookup) | Offline search of the national CVE database (NVD) by product and version, with known-exploited, public-exploit and EPSS flags. | **Limits:** cannot see installed patches; unclear versions are marked for review. |
+| [Traffic recording analysis](docs/ot-assessment.md#traffic-recordings) | Devices, conversations and control commands from a supplied `.pcap`, without sending traffic. | **Limits:** reads recordings only, no live capture; Siemens S7-1200/1500 traffic is recognised but its commands are not decoded. |
+| [Automatic catalogue updates](docs/ot-assessment.md#catalogues-and-automatic-updates) | Weekly refresh of Nuclei templates, CISA advisories, NVD, known exploited vulnerabilities, public-exploit lists, EPSS, end-of-life dates, MITRE ATT&CK for ICS and network-card makers; reports new Nmap releases. | **Limits:** needs outbound HTTPS; a download over 20% smaller than the last is rejected; no controller end-of-life dates; Nmap and the Nuclei program need `./update.sh`. |
 | [Offline IT/OT importer](extensions/ot/README.md) | Imports normalized observations and inventory. | None added. |
 | [OWASP AIVSS adapter](extensions/aivss) | Official calculator for supplied assessment inputs; tool currently disabled. | None added beyond the official calculator. |
 | Validation tooling | Synthetic assessment fixtures and real local network-scan tests. | None added. |
