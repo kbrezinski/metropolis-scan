@@ -47,7 +47,7 @@ Implemented does not mean production-validated. Detailed behavior and limits rem
 | [Scan evidence quality](native-nmap.md#scan-evidence-diagnostics) | Discovery provenance, timeout/coverage diagnostics, and partial XML from timed-out native scans. Guidance is delivered only with Nmap results. | **Limits:** a timed-out scan keeps completed host groups only, within the existing 1 MiB output budget. Model conclusions still require evidence review. |
 | [IT/OT asset context](ot-asset-context.md) | Site, zone, role, vendor/model, firmware, criticality and source/time on existing assets. | Use existing asset writes first; extend only for a specific unsupported requirement. |
 | [Non-HTTP finding evidence](finding-aivss-profiles.md) | Task-owned activity quotes/digests and finding-page rendering. | Built-in non-HTTP proof verification is an optional future extension, not an assessment prerequisite; current source matching establishes provenance, not vulnerability validity. |
-| [OT assessment](ot-assessment.md) | Playbook, protocol table, 20-area coverage report, "OT audit" template, gentle Modbus/DNP3/OPC UA checks and offline CISA advisory lookup. | Not proven on real equipment. **Limits:** the no-write rule is an instruction, not a block; advisory data is a dated snapshot refreshed by hand. |
+| [OT assessment](ot-assessment.md) | Playbook, protocol table, 20-area coverage report, "OT audit" template, gentle Modbus/DNP3/OPC UA checks, offline CISA advisory lookup, and weekly updates of five public catalogues and the Nuclei templates. | Not proven on real equipment. **Limits:** the no-write rule is an instruction, not a block; no controller end-of-life dates. |
 | [Offline importer](../extensions/ot/README.md) | Normalized inventory/configuration observations through an adapter. | Dedicated normalizer accepts its documented format; existing ARTEX script/API/MCP paths remain available for other sources. |
 | [Worker toolkit](../Dockerfile.worker) | Adds Nuclei with templates, httpx, subfinder, katana, dalfox, SQLmap and SSH/SMB Python libraries to isolated workers. | No OT-specific collector. |
 | [Deployment backups](OPS.md#3-backup-and-restore) | Data archives cover named Docker volumes; new keys and skills archives. | Tool infrastructure recovery, not assessment of client backups. |
@@ -82,6 +82,19 @@ Ultimate goal: audit OT infrastructure. Where OT and IT overlap, use existing AR
 | 2 | **Full audit report** | [Per-task report](../report/report.go) (summary, findings, coverage gaps), finding exports and Reporter write-ups. | The report is titled as a penetration test. It has no executive summary, IT/OT sections, scope/method/limitations section or cross-task view. | One report covers an engagement: scope, method, assets, findings, recommendations, constraints and untested areas. |
 | 3 | **[Constraint and refusal visibility](#constraint-and-refusal-visibility)** | Stored task constraints and their Overview tab management, refusal detection, activity history and LLM records. | No single view of what limited the agent, who set each limit and what went unchecked. | Limits and refusals are visible per task with origin, source link and affected coverage. |
 | 4 | **OWASP AIVSS 1.0 auditing** (AI-agent vulnerabilities; specification published 2026-12-22) | [AI application security skill](../skills/ai-app-security/SKILL.md) for testing; findings and evidence workflow. Already added by Metropolis: the [official calculator adapter](finding-aivss-profiles.md#aivss-integration) and finding display. | No workflow connects test evidence to AIVSS assessment inputs and scoring. Separate audit type from OT; needs an authorized AI agent to test. | A real tested finding is scored from its evidence, with human review status shown. |
+
+### Later candidates
+
+Not started and not needed for the current goals. None is in place today. Recheck the need, license and existing ARTEX paths before adding any.
+
+| Candidate | Would add | Consider when |
+| --- | --- | --- |
+| [NVD](https://nvd.nist.gov) lookup | Vulnerabilities in ordinary IT software, which CISA ICS advisories mostly omit. | After the OT device checks are proven; needs careful version filtering. |
+| Passive traffic analysis: [Zeek](https://github.com/zeek/zeek) with CISA's industrial protocol parsers, or tshark | Finds OT devices and communications from a supplied network capture, without sending traffic. | After the full audit report; first choice of this list. Test with a simulated capture. |
+| [garak](https://github.com/NVIDIA/garak) or [promptfoo](https://github.com/promptfoo/promptfoo) (one, not both) | Bulk ready-made tests against AI systems; the existing AI security skill covers method only. | Goal 4, AIVSS auditing. |
+| [Gitleaks](https://github.com/gitleaks/gitleaks) or [TruffleHog](https://github.com/trufflesecurity/trufflehog) | Finds passwords and keys in large configuration exports and backups. | Exports are too large for existing file search. |
+| [Trivy](https://github.com/aquasecurity/trivy) or [OSV-Scanner](https://github.com/google/osv-scanner) | Matches software packages and containers to known vulnerabilities. | A client supplies package or container lists. |
+| [OpenVAS](https://github.com/greenbone/openvas-scanner) | Broad IT vulnerability scanning. Large separate system; not for controllers. | A client requires it for IT systems. |
 
 ## Next work — first OT assessment
 

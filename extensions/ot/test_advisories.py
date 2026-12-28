@@ -1,7 +1,6 @@
 """Offline tests for the advisory index builder and lookup."""
-import gzip
 import importlib.util
-import json
+import sys
 import unittest
 from pathlib import Path
 
@@ -16,6 +15,7 @@ def load(name, path):
 
 
 build = load("build", ROOT / "extensions/ot/build_advisory_index.py")
+sys.path.insert(0, str(ROOT / "skills/ot-assessment/scripts"))
 look = load("look", ROOT / "skills/ot-assessment/scripts/advisory_lookup.py")
 
 
@@ -65,7 +65,7 @@ class Lookup(unittest.TestCase):
         self.assertEqual(self.verdict("Schneider Electric", "M340 BMXP342020", "3.20"), ("review", True))
 
     def test_shipped_index(self):
-        index = json.loads(gzip.decompress(look.DATA.read_bytes()))
+        index = look.catalogs.load("advisories")
         self.assertGreater(len(index["advisories"]), 4000)
         matches, _ = look.lookup(index, "Schneider Electric", "M340", "3.20")
         self.assertIn("affected", {m["verdict"] for m in matches})

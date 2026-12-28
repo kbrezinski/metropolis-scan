@@ -208,6 +208,9 @@ RUN set -eux; \
 # Pinned, checksum-verified recon binaries and the sqlmap checkout from the tools stage,
 # plus the baked nuclei template set (see the tools stage for why it is baked).
 COPY --from=tools /out/ /usr/local/bin/
+# nuclei runs through a wrapper that prefers weekly-updated templates (docs/ot-assessment.md).
+RUN mkdir -p /usr/local/libexec/artex && mv /usr/local/bin/nuclei /usr/local/libexec/artex/nuclei
+COPY --chmod=0755 scripts/nuclei-wrapper.sh /usr/local/bin/nuclei
 COPY --from=tools /opt/sqlmap /opt/sqlmap
 COPY --from=tools /opt/nuclei-templates /opt/nuclei-templates
 # Bundled ffuf wordlists (curated, offline-first): the agent gets a working

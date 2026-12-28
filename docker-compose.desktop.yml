@@ -50,6 +50,10 @@ services:
     volumes:
       - skills:/app/skills:ro
 
+  catalog-updater:
+    volumes:
+      - skills:/app/skills
+
 volumes:
   data:
   keys:

@@ -8,6 +8,7 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 - `.env.example`
 - `.gitignore`
 - `Dockerfile.worker`
+- `Dockerfile`
 - `INSTALL.md`
 - `README.md`
 - `agent/scan_ingest.go`
@@ -20,6 +21,8 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 - `db/finding_traffic.go`
 - `db/findings.go`
 - `db/skill_visibility_test.go`
+- `docker-compose.desktop.yml`
+- `docker-compose.selinux.yml`
 - `docker-compose.yml`
 - `docs/OPS.md`
 - `docs/SANDBOX.md`
@@ -30,6 +33,11 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 - `server/assets.go`
 - `server/dto.go`
 - `server/orchestration.go`
+- `server/server_mgmt.go`
+- `server/shipped_skills_test.go`
+- `server/skill_upload_test.go`
+- `skills/nuclei-scan/SKILL.md`
+- `skills/nuclei-scan/reference.md`
 - `update.sh`
 - `web/src/components/finding-evidence-view.tsx`
 - `web/src/lib/types.ts`
@@ -37,6 +45,7 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 ## Added files
 
 - `AGENTS.md`
+- `Dockerfile.catalogs`
 - `Dockerfile.nmap`
 - `README.ARTEX.md`
 - `agent/native_nmap_test.go`
@@ -147,7 +156,9 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 - `extensions/ot/observation.schema.json`
 - `extensions/ot/task-template.ot-audit.json`
 - `extensions/ot/test_advisories.py`
+- `extensions/ot/test_catalogs.py`
 - `extensions/ot/test_configuration_import.py`
+- `extensions/ot/update_catalogs.py`
 - `extensions/ot/validation-results.json`
 - `sandbox/docker_nmap.go`
 - `sandbox/docker_nmap_test.go`
@@ -159,8 +170,11 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 - `scripts/fixtures/core-http-lab.py`
 - `scripts/fixtures/credentialed-it-client.py`
 - `scripts/fixtures/credentialed-it-server.py`
+- `scripts/fixtures/nmap-image-test.sh`
 - `scripts/fixtures/ot-lab.py`
 - `scripts/nmap-entrypoint.py`
+- `scripts/nmap-signing-key.asc`
+- `scripts/nuclei-wrapper.sh`
 - `scripts/prepare-itot-e2e.py`
 - `scripts/test-artex-local.ps1`
 - `scripts/verify-core-http-lab.py`
@@ -174,4 +188,5 @@ Baseline: `1a42d611f2415dbcf42896abe0bd2aab6a1568f2`. Text line endings normaliz
 - `skills/ot-assessment/references/coverage.md`
 - `skills/ot-assessment/references/protocols.md`
 - `skills/ot-assessment/scripts/advisory_lookup.py`
+- `skills/ot-assessment/scripts/catalogs.py`
 - `web/src/components/finding-evidence-view.test.mjs`

@@ -279,3 +279,27 @@ func TestUploadSkillPermissions(t *testing.T) {
 		}
 	}
 }
+
+// catalog-updater keeps thousands of Nuclei templates in skills/.catalogs; the Skills
+// page must list the skills beside it and none of those files.
+func TestSkillListSkipsDotFolders(t *testing.T) {
+	dir := t.TempDir()
+	for name, body := range map[string]string{
+		"real/SKILL.md": "---\nname: real\ndescription: d\n---\n",
+		".catalogs/nuclei-templates/v1.0.0/http/a.yaml": "id: a\n",
+	} {
+		path := filepath.Join(dir, filepath.FromSlash(name))
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	s := &Server{m: &Manager{}, skillDir: dir}
+	rr := httptest.NewRecorder()
+	s.fsListSkills(rr, httptest.NewRequest(http.MethodGet, "/api/skills", nil))
+	if body := rr.Body.String(); rr.Code != 200 || !strings.Contains(body, `"real"`) || strings.Contains(body, "catalogs") || strings.Contains(body, "a.yaml") {
+		t.Fatalf("skill list = %d %s", rr.Code, body)
+	}
+}

@@ -63,30 +63,34 @@ def convert(document):
             "products": rows, "vulns": vulnerabilities}
 
 
+def build(archive, commit):
+    advisories, skipped = [], []
+    for member in archive:
+        if member.isfile() and re.search(r"/csaf_files/OT/white/\d{4}/[^/]+\.json$", member.name):
+            record = convert(json.load(archive.extractfile(member)))
+            if record:
+                advisories.append(record)
+            else:
+                skipped.append(Path(member.name).stem)
+    if not advisories:
+        raise ValueError("no OT advisories found in archive")
+    advisories.sort(key=lambda a: a["id"])
+    return {"source": "https://github.com/cisagov/CSAF", "commit": commit, "data_through": max(a["updated"] for a in advisories),
+            "skipped": sorted(skipped), "advisories": advisories}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("archive", type=Path)
     parser.add_argument("--commit", required=True)
     parser.add_argument("--output", type=Path, default=DEFAULT)
     args = parser.parse_args()
-    advisories, skipped = [], []
     with tarfile.open(args.archive) as archive:
-        for member in archive:
-            if member.isfile() and re.search(r"/csaf_files/OT/white/\d{4}/[^/]+\.json$", member.name):
-                record = convert(json.load(archive.extractfile(member)))
-                if record:
-                    advisories.append(record)
-                else:
-                    skipped.append(Path(member.name).stem)
-    if not advisories:
-        raise SystemExit("no OT advisories found in archive")
-    advisories.sort(key=lambda a: a["id"])
-    index = {"source": "https://github.com/cisagov/CSAF", "commit": args.commit,
-             "data_through": max(a["updated"] for a in advisories), "skipped": sorted(skipped), "advisories": advisories}
+        index = build(archive, args.commit)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     raw = json.dumps(index, separators=(",", ":"), ensure_ascii=False).encode()
     args.output.write_bytes(gzip.compress(raw, 9, mtime=0))
-    print(f"{len(advisories)} advisories, {len(skipped)} without usable product data, through {index['data_through']}, "
+    print(f"{len(index['advisories'])} advisories, {len(index['skipped'])} without usable product data, through {index['data_through']}, "
           f"{args.output.stat().st_size // 1024} KiB")
 
 

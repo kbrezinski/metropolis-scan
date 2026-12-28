@@ -8,7 +8,10 @@ description: "Invoke this skill to run nuclei template scans on an authorized, i
 nuclei (projectdiscovery/nuclei, pinned **v3.11.1** at `/usr/local/bin/nuclei`) matches a
 target against a large library of YAML templates and emits one structured JSON object per
 match. The community templates are **baked into the image** at `/opt/nuclei-templates`
-(pinned, pointed to by `NUCLEI_TEMPLATES_DIR`); nuclei does **not** fetch them at runtime.
+(pointed to by `NUCLEI_TEMPLATES_DIR`); nuclei does **not** fetch them at runtime. When the
+`catalog-updater` service has a newer checked release, the `nuclei` command uses that instead.
+Use relative template paths (`-t http/cves/...`), and record the version from
+`cat /app/skills/.catalogs/nuclei-templates/current` with your evidence (no file: baked set).
 
 Use nuclei for **breadth** over known issues — a wide sweep that says "these template
 signatures fired on this host". Keep the single-purpose tools (httpx, the HTTP custom tool,
@@ -137,8 +140,7 @@ troubleshooting.
   explicit written permission.
 - Never bypass the recording proxy, unset its env, or disable the CA — uncaptured traffic
   cannot back a finding.
-- Never `-update-templates`; the pinned baked set at `/opt/nuclei-templates` is the source of
-  truth.
+- Never `-update-templates`; `catalog-updater` alone replaces the template set.
 - Never report a raw nuclei match as a finding; reproduce and bind the exact traffic first.
 - Keep one named pass per intent and the output path **relative**, inside the intent's working
   directory (`ingest_scan_output` refuses any path outside it, symlinks included).

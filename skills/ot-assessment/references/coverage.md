@@ -23,7 +23,7 @@ interview or decision; ARTEX can only provide questions and record answers.
 | OT-16 | Incident response | OT-specific plan, contacts, isolation decisions, exercises | Plan, exercise records | Person |
 | OT-17 | Physical security | Cabinets, rooms, ports, tamper evidence, environmental protection | Photos, site visit | Person |
 | OT-18 | Supply chain | Vendor access, procurement rules, firmware authenticity, substitutes | Contracts, vendor list | Person |
-| OT-19 | Threat scenarios | Realistic paths from exposure to process impact | Diagrams, process input | ARTEX + Person |
+| OT-19 | Threat scenarios | Realistic paths from exposure to process impact | Diagrams, process input, `catalogs.py attack` | ARTEX + Person |
 | OT-20 | Remediation plan | Immediate, short-term and long-term actions; dependencies, downtime, owner, effort, 1-3 year roadmap | Operations input, budgets | ARTEX + Person |
 
 ## Standards mapping
@@ -50,8 +50,8 @@ A navigation aid, not a statement of compliance. Cite the clause in the client's
 | OT-19, OT-20 | ID.RA, ID.IM | 3-2 | - | All | 4 |
 
 - **NIST SP 800-82 Rev. 3** (final, 2023) is the overall OT method. A Rev. 4 draft was published in September 2026; cite a draft only if asked.
-- **MITRE ATT&CK for ICS:** map findings to a technique only when the evidence supports it, and confirm the current ID at
-  https://attack.mitre.org/matrices/ics/. Write "not mapped" rather than guessing.
+- **MITRE ATT&CK for ICS:** map findings to a technique only when the evidence supports it, and take the current ID from
+  `catalogs.py attack`. Write "not mapped" rather than guessing.
 - **Canada:** Cyber Centre Cyber Security Readiness Goals and ITSP.80.022 (network security zones).
 - **Water and wastewater:** EPA water-sector cybersecurity checklist.
 

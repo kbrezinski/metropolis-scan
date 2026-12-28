@@ -1,8 +1,40 @@
-FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c
-RUN apt-get update && apt-get install -y --no-install-recommends python3 nmap nftables iproute2 util-linux coreutils && rm -rf /var/lib/apt/lists/*
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS build
+RUN apt-get update && apt-get install -y --no-install-recommends bzip2 ca-certificates curl gnupg g++ make libssl-dev zlib1g-dev flex bison && rm -rf /var/lib/apt/lists/*
+# Debian bookworm carries Nmap 7.93, so the release is built from source. It must be signed
+# by the Nmap project's key; any other source fails the build. To move to a newer release,
+# set ARTEX_NMAP_VERSION in .env (docs/ot-assessment.md).
+COPY scripts/nmap-signing-key.asc /tmp/key.asc
+ARG NMAP_VERSION=7.993
+RUN set -eux; cd /tmp; export GNUPGHOME="$(mktemp -d)"; \
+    curl -fsSL --retry 3 -o nmap.tar.bz2 "https://nmap.org/dist/nmap-${NMAP_VERSION}.tar.bz2"; \
+    curl -fsSL --retry 3 -o nmap.asc "https://nmap.org/dist/sigs/nmap-${NMAP_VERSION}.tar.bz2.asc"; \
+    gpg --batch --import key.asc; \
+    gpg --batch --status-fd 1 --verify nmap.asc nmap.tar.bz2 | grep -q "VALIDSIG 436D66AB9A798425FDA0E3F801AF9F036B9355D0"; \
+    mkdir src; tar -xjf nmap.tar.bz2 -C src --strip-components=1 --no-same-owner; cd src; \
+    ./configure --prefix=/usr --without-zenmap --without-ndiff --without-ncat --without-nping \
+      --with-libpcap=included --with-libpcre=included --with-libdnet=included --with-liblua=included --with-libssh2=included; \
+    make -j4; make install DESTDIR=/out; strip /out/usr/bin/nmap
+
+FROM debian:bookworm-slim@sha256:8fc23199a66929a35c183c2592c022cd5a99f07fd512fc0e1b9cee4b7329fe2c AS nmap
+RUN apt-get update && apt-get install -y --no-install-recommends python3 libssl3 zlib1g libstdc++6 ca-certificates nftables iproute2 util-linux coreutils && rm -rf /var/lib/apt/lists/*
+COPY --from=build /out/usr/ /usr/
 COPY scripts/nmap-entrypoint.py /usr/local/bin/artex-native-nmap
 # Gentle OT identification checks; see skills/ot-assessment.
 COPY extensions/ot/nse/*.nse /usr/share/nmap/scripts/
 RUN nmap --script-updatedb >/dev/null
 RUN chmod 0555 /usr/local/bin/artex-native-nmap
+
+# The image is only produced if the OT checks still identify a simulated controller without
+# writing to it. The DNP3 simulator has no arm64 package, so arm64 builds skip this.
+FROM python:3.10-slim-bookworm AS test
+ARG TARGETARCH
+RUN if [ "$TARGETARCH" = amd64 ]; then pip install --no-cache-dir pymodbus==3.6.9 asyncua==1.1.5 dnp3-python==0.2.3b3; fi
+RUN apt-get update && apt-get install -y --no-install-recommends libstdc++6 && rm -rf /var/lib/apt/lists/*
+COPY --from=nmap /usr/bin/nmap /usr/bin/nmap
+COPY --from=nmap /usr/share/nmap /usr/share/nmap
+COPY scripts/fixtures/ot-lab.py scripts/fixtures/nmap-image-test.sh /
+RUN if [ "$TARGETARCH" = amd64 ]; then sh /nmap-image-test.sh; else echo "OT check test skipped on $TARGETARCH"; fi && touch /passed
+
+FROM nmap
+COPY --from=test /passed /usr/share/nmap/.metropolis-ot-checks
 ENTRYPOINT ["/usr/local/bin/artex-native-nmap"]

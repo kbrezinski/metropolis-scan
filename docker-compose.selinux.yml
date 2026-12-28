@@ -14,3 +14,6 @@ services:
   artex-runner:
     volumes:
       - ./skills:/app/skills:ro,z
+  catalog-updater:
+    volumes:
+      - ./skills:/app/skills:z

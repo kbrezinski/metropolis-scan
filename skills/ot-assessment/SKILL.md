@@ -58,15 +58,33 @@ Read when needed:
 
    Run the family (`Modicon M340`) and the exact model (`BMXP342020`) as separate queries; advisories name products
    either way. The lookup is offline: do not open the advisory links, since ARTEX blocks `.gov` sites by default.
+   `affected` results list known exploited problems first, then the likeliest (EPSS). Neither replaces process consequence.
+   Check support dates for IT and network products, and any single CVE, the same way:
+
+   ```bash
+   python3 /app/skills/ot-assessment/scripts/catalogs.py eol "Windows Server" 2012
+   python3 /app/skills/ot-assessment/scripts/catalogs.py cve CVE-2013-0664
+   python3 /app/skills/ot-assessment/scripts/catalogs.py attack "program download"
+   python3 /app/skills/ot-assessment/scripts/catalogs.py status
+   ```
+
+   Report the `status` result. A `stale` or `missing` catalogue limits OT-05. Controller support dates are not in
+   the catalogue: ask the vendor, and never state a date from memory.
 7. **Review design and configuration**: zones and conduits, remote access, accounts, hardening, logging,
    recovery. Use `coverage.md`.
 8. **Rank risk** by process consequence, exposure, exploitability and existing safeguards. CVSS alone is not
    OT risk. State who must confirm the operational impact.
-9. **Report coverage** (below) before finishing.
+9. **Map to ATT&CK for ICS** (OT-19): run `catalogs.py attack` for each threat scenario and record the technique ID and its
+   mitigations, or "not mapped".
+10. **File every finding** with `report_finding`, at the same rating as the written report. A finding that exists only in
+   the report does not show in the dashboard. File one problem per finding; do not bundle unrelated ones. `affected`
+   advisories get one finding per product, titled as unconfirmed leads, with the advisory and CVE IDs.
+11. **Report coverage** (below) before finishing.
 
 ## Saving notes and reports
 
-Use the `Write` tool, inside your working directory. Do not write notes with a shell command: ARTEX treats addresses and
+Use the `Write` tool, inside your working directory. That is the right place for every deliverable: record its path in a
+fact, and do not pause to ask for a copy elsewhere. Do not write notes with a shell command: ARTEX treats addresses and
 links in the text as new targets and stops for an approval, which would mark them as approved targets.
 
 ## Judging evidence
@@ -79,6 +97,8 @@ links in the text as new targets and stops for an approval, which would mark the
   Whether anonymous users can read or write was not tested.
 - **Advisory match:** a lead until the exact model, firmware and affected feature are confirmed. `review` means the
   version text could not be compared. **No match does not mean no vulnerability**; check the data date.
+- **Reachability from firewall rules:** check that the device's address is inside the rule's source or destination
+  range before saying the rule exposes it. If it is not, say the path is unknown.
 - **Filtered, timed out, silent:** unknown. Never "secure", "absent" or "not vulnerable".
 - **Simulators:** label every asset and finding `SIMULATED`. They show the method works, not that it is safe or
   accurate on real equipment.

@@ -1284,7 +1284,9 @@ func (s *Server) fsListSkills(w http.ResponseWriter, r *http.Request) {
 	}
 	nodes := []skillFileNode{}
 	for _, e := range entries {
-		if !e.IsDir() {
+		// Dot folders can never be skills (validSkillName); .catalogs holds thousands of
+		// downloaded Nuclei templates that must not be listed file by file.
+		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
 		dirName := e.Name()

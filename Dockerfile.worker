@@ -146,6 +146,7 @@ RUN chmod 0755 /usr/local/bin/artex-android-surface
 # Reuse the panel's pinned assessment toolkit; Compose supplies this named context.
 # Standalone builds: --build-context artex_toolkit=docker-image://artex:local
 COPY --from=artex_toolkit /usr/local/bin/nuclei /usr/local/bin/httpx /usr/local/bin/subfinder /usr/local/bin/katana /usr/local/bin/dalfox /usr/local/bin/
+COPY --from=artex_toolkit /usr/local/libexec/artex/nuclei /usr/local/libexec/artex/nuclei
 COPY --from=artex_toolkit /opt/sqlmap /opt/sqlmap
 COPY --from=artex_toolkit /opt/nuclei-templates /opt/nuclei-templates
 RUN ln -s /opt/sqlmap/sqlmap.py /usr/local/bin/sqlmap \

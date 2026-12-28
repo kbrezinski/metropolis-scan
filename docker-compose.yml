@@ -265,10 +265,43 @@ services:
     build:
       context: .
       dockerfile: Dockerfile.nmap
+      args:
+        NMAP_VERSION: ${ARTEX_NMAP_VERSION:-7.993}
     image: artex-nmap:local
     profiles: ["build-only"]
 
+  # Refreshes the ot-assessment skill's public catalogues (CISA advisories, known exploited
+  # vulnerabilities, EPSS, end-of-life dates, ATT&CK for ICS) and the Nuclei templates. ARTEX_CATALOG_UPDATE_DAYS=0 turns it off.
+  catalog-updater:
+    build:
+      context: .
+      dockerfile: Dockerfile.catalogs
+      additional_contexts:
+        artex_toolkit: service:artex
+    image: artex-catalogs:local
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - "no-new-privileges:true"
+    cap_drop:
+      - ALL
+    cap_add:
+      - DAC_OVERRIDE # ./skills may belong to the host user
+    networks:
+      - catalog-net
+    volumes:
+      - ./skills:/app/skills
+    environment:
+      CATALOG_UPDATE_DAYS: ${ARTEX_CATALOG_UPDATE_DAYS:-7}
+      # Lets the weekly check say when a newer Nmap is out; it cannot install one.
+      NMAP_VERSION: ${ARTEX_NMAP_VERSION:-7.993}
+    logging: *default-logging
+    restart: unless-stopped
+
 networks:
+  # Outbound only: the catalogue updater cannot reach the panel, runner or database.
+  catalog-net:
   runner-net:
     internal: true
   egress-net:

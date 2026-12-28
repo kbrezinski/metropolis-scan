@@ -32,7 +32,7 @@ func TestShippedSkillsParseCleanly(t *testing.T) {
 		}
 	}
 	for _, e := range entries {
-		if !e.IsDir() {
+		if !e.IsDir() || strings.HasPrefix(e.Name(), ".") {
 			continue
 		}
 		sk, ok := byDir[e.Name()]

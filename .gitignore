@@ -94,3 +94,7 @@ work/
 **/*.egg-info/
 
 /extensions/aivss/reference/build/
+
+# Catalogues downloaded by catalog-updater
+/skills/ot-assessment/data/live/
+/skills/.catalogs/

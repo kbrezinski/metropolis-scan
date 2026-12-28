@@ -1,7 +1,7 @@
 # nuclei-scan reference
 
 Cheat-sheet for the `nuclei-scan` skill. nuclei **v3.11.1**, templates baked at
-`/opt/nuclei-templates` (`NUCLEI_TEMPLATES_DIR`). Read [SKILL.md](SKILL.md) first — the hard
+`/opt/nuclei-templates` (`NUCLEI_TEMPLATES_DIR`), or the newer set kept by `catalog-updater`. Read [SKILL.md](SKILL.md) first — the hard
 gates there govern everything below.
 
 ## A. Flags you actually use

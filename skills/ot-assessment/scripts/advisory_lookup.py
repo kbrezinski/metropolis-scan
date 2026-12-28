@@ -6,12 +6,12 @@ listed range), review (cannot be compared; a person or the vendor must decide).
 Results are leads. No match does not mean no vulnerability.
 """
 import argparse
-import gzip
 import json
 import re
 from pathlib import Path
 
-DATA = Path(__file__).resolve().parents[1] / "data" / "ics-advisories.json.gz"
+import catalogs
+
 ALIASES = {"allen bradley": "rockwell", "ab": "rockwell", "rockwell automation": "rockwell", "modicon": "schneider",
            "telemecanique": "schneider", "schneider electric": "schneider", "ge": "general electric",
            "phoenix": "phoenix contact", "tridium": "tridium honeywell"}
@@ -95,14 +95,23 @@ def main():
     parser.add_argument("--product", required=True, help="family and model, for example 'ControlLogix 5580'")
     parser.add_argument("--version", default="")
     parser.add_argument("--all", action="store_true", help="also list advisories whose ranges exclude this version")
-    parser.add_argument("--data", type=Path, default=DATA)
+    parser.add_argument("--data", type=Path, default=catalogs.DATA, help="catalogue folder")
     args = parser.parse_args()
     if not words(args.vendor) or not words(args.product):
         parser.error("vendor and product must contain letters or digits")
-    index = json.loads(gzip.decompress(args.data.read_bytes()))
+    index = catalogs.load("advisories", args.data)
     matches, known = lookup(index, args.vendor, args.product, args.version)
+    extra = catalogs.priority({c["id"] for m in matches for c in m["cves"]}, args.data)
+    for match in matches:
+        for cve in match["cves"]:
+            cve.update(extra[cve["id"]])
+    # Within a verdict, problems attackers already use come first, then the likeliest.
+    rank = {"affected": 0, "review": 1, "not_listed": 2}
+    matches.sort(key=lambda m: (rank[m["verdict"]], not any(c["known_exploited"] for c in m["cves"]),
+                                -max([c["epss"] or 0 for c in m["cves"]] or [0])))
     counts = {v: sum(m["verdict"] == v for m in matches) for v in ("affected", "review", "not_listed")}
     notes = ["Leads only: confirm model, firmware and affected feature against the vendor advisory."]
+    notes += catalogs.warnings("advisories", "exploited", "epss", data=args.data)
     if not known:
         notes.append("Vendor name not found. Try the current manufacturer name.")
     elif not matches:

@@ -1,6 +1,6 @@
 # Native Nmap in ARTEX
 
-`nmap_scan` runs the distribution's stock Nmap binary through ARTEX's existing Docker runner. Native options and NSE are passed through; there is no scan-mode or NSE allowlist. The old convenience fields remain compatible. The original shell proxy scanner is unchanged; the existing XML importer adds evidence-quality diagnostics.
+`nmap_scan` runs a stock Nmap binary, built from the signed upstream release, through ARTEX's existing Docker runner. Native options and NSE are passed through; there is no scan-mode or NSE allowlist. The old convenience fields remain compatible. The original shell proxy scanner is unchanged; the existing XML importer adds evidence-quality diagnostics.
 
 ## Setup
 
